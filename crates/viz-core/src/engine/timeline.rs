@@ -68,4 +68,32 @@ impl<S> Timeline<S> {
     pub fn frame(&self, index: usize) -> Option<&StepFrame<S>> {
         self.frames.get(index)
     }
+
+    /// Returns the frame at `index`, or the final frame when `index` is past the end.
+    ///
+    /// Views use this so a shorter timeline (for example, the faster side of a
+    /// race) holds its final state while a longer timeline keeps playing.
+    #[must_use]
+    pub fn frame_clamped(&self, index: usize) -> Option<&StepFrame<S>> {
+        self.frames.get(index).or_else(|| self.frames.last())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frame_clamped_holds_last_frame_past_the_end() {
+        let mut timeline = Timeline::new();
+        assert!(timeline.frame_clamped(0).is_none());
+
+        timeline.push(10, "Initial", "first", None);
+        timeline.push(20, "Done", "second", None);
+
+        assert_eq!(timeline.frame_clamped(0).map(|f| f.state), Some(10));
+        assert_eq!(timeline.frame_clamped(1).map(|f| f.state), Some(20));
+        assert_eq!(timeline.frame_clamped(99).map(|f| f.state), Some(20));
+        assert!(timeline.frame(2).is_none());
+    }
 }

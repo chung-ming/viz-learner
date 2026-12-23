@@ -1872,6 +1872,7 @@ dependencies = [
  "leptos_router",
  "viz-core",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
 ]
 

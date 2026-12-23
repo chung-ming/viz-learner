@@ -433,6 +433,7 @@ fn run_bubble(state: &mut SortState, timeline: &mut Timeline<SortState>) {
         state.clear_step_highlights();
 
         if !swapped {
+            state.sorted = (0..n).collect();
             timeline.push(
                 state.clone(),
                 "Sorted",
@@ -640,20 +641,18 @@ fn merge_sort_rec(state: &mut SortState, timeline: &mut Timeline<SortState>, lo:
 
     let left_half: Vec<BarItem> = state.items[lo..mid].to_vec();
     let right_half: Vec<BarItem> = state.items[mid..hi].to_vec();
+    let mut merged: Vec<BarItem> = Vec::with_capacity(hi - lo);
     let mut l = 0;
     let mut r = 0;
-    let mut k = lo;
 
     while l < left_half.len() && r < right_half.len() {
         let left_item = left_half[l];
         let right_item = right_half[r];
-        let left_slot = (lo + l).min(hi - 1);
-        let right_slot = (mid + r).min(hi - 1);
 
         state.clear_step_highlights();
         state.active_range = Some((lo, hi - 1));
         state.pivot = Some(mid);
-        state.comparing = vec![left_slot, right_slot];
+        state.comparing = vec![lo + l, mid + r];
         state.comparisons += 1;
         timeline.push(
             state.clone(),
@@ -667,51 +666,26 @@ fn merge_sort_rec(state: &mut SortState, timeline: &mut Timeline<SortState>, lo:
             Some(4),
         );
 
-        let chosen = if left_item.value <= right_item.value {
+        if left_item.value <= right_item.value {
+            merged.push(left_item);
             l += 1;
-            left_item
         } else {
+            merged.push(right_item);
             r += 1;
-            right_item
-        };
-
-        if let Some(slot) = state.items.get_mut(k) {
-            *slot = chosen;
         }
-        state.clear_step_highlights();
-        state.active_range = Some((lo, hi - 1));
-        state.swapping = vec![k];
-        state.writes += 1;
-        timeline.push(
-            state.clone(),
-            "Merge",
-            format!("Write smaller value {} into index {k}.", chosen.value),
-            Some(5),
-        );
-        k += 1;
     }
 
     while l < left_half.len() {
-        let item = left_half[l];
-        if let Some(slot) = state.items.get_mut(k) {
-            *slot = item;
-        }
-        state.clear_step_highlights();
-        state.active_range = Some((lo, hi - 1));
-        state.swapping = vec![k];
-        state.writes += 1;
-        timeline.push(
-            state.clone(),
-            "Merge",
-            format!("Copy remaining left value {} into index {k}.", item.value),
-            Some(5),
-        );
+        merged.push(left_half[l]);
         l += 1;
-        k += 1;
+    }
+    while r < right_half.len() {
+        merged.push(right_half[r]);
+        r += 1;
     }
 
-    while r < right_half.len() {
-        let item = right_half[r];
+    for (offset, item) in merged.into_iter().enumerate() {
+        let k = lo + offset;
         if let Some(slot) = state.items.get_mut(k) {
             *slot = item;
         }
@@ -722,11 +696,9 @@ fn merge_sort_rec(state: &mut SortState, timeline: &mut Timeline<SortState>, lo:
         timeline.push(
             state.clone(),
             "Merge",
-            format!("Copy remaining right value {} into index {k}.", item.value),
+            format!("Write merged value {} into index {k}.", item.value),
             Some(5),
         );
-        r += 1;
-        k += 1;
     }
 }
 
@@ -1023,6 +995,65 @@ mod tests {
                 assert_timeline_invariants(algo, &data);
             }
         }
+    }
+
+    fn parse_narrated_compare(narration: &str) -> Option<(u16, u16)> {
+        let (_, rest) = narration.split_once("compare left ")?;
+        let (left, right) = rest.split_once(" vs right ")?;
+        let left = left.parse::<u16>().ok()?;
+        let right = right.trim_end_matches('.').parse::<u16>().ok()?;
+        Some((left, right))
+    }
+
+    #[test]
+    fn bubble_early_exit_marks_all_indices_sorted() {
+        let timeline = build_sort_timeline(SortAlgorithm::Bubble, &[1, 2, 3, 4, 5]);
+        let early_exit = timeline
+            .frames()
+            .iter()
+            .find(|frame| frame.phase == "Sorted" && frame.narration.contains("Zero swaps"));
+        assert!(early_exit.is_some());
+        if let Some(frame) = early_exit {
+            assert_eq!(frame.state.sorted, (0..5).collect::<Vec<_>>());
+        }
+    }
+
+    #[test]
+    fn merge_compare_highlights_match_narrated_values() {
+        let timeline = build_sort_timeline(SortAlgorithm::Merge, &[9, 1, 7, 3, 5, 2]);
+        let mut compare_frames = 0usize;
+        let mut verified_frames = 0usize;
+
+        for frame in timeline.frames() {
+            if frame.phase != "Compare" {
+                continue;
+            }
+            compare_frames += 1;
+            let Some((left_value, right_value)) = parse_narrated_compare(&frame.narration) else {
+                continue;
+            };
+            let (Some(&left_idx), Some(&right_idx)) =
+                (frame.state.comparing.first(), frame.state.comparing.get(1))
+            else {
+                continue;
+            };
+            assert_eq!(
+                frame.state.items.get(left_idx).map(|bar| bar.value),
+                Some(left_value),
+                "left highlight mismatch in {:?}",
+                frame.narration
+            );
+            assert_eq!(
+                frame.state.items.get(right_idx).map(|bar| bar.value),
+                Some(right_value),
+                "right highlight mismatch in {:?}",
+                frame.narration
+            );
+            verified_frames += 1;
+        }
+
+        assert!(compare_frames > 0);
+        assert_eq!(verified_frames, compare_frames);
     }
 
     proptest! {

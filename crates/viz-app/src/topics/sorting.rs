@@ -29,6 +29,21 @@ struct InitialSortQuery {
     custom_text: String,
 }
 
+fn tone_for_step(timeline: &Timeline<SortState>, step_idx: usize) -> Option<(u16, u16, bool)> {
+    let frame = timeline.frame(step_idx)?;
+    let state = &frame.state;
+    let (is_swap, active_idx) = if let Some(&i) = state.swapping.first() {
+        (true, i)
+    } else if let Some(&i) = state.comparing.first() {
+        (false, i)
+    } else {
+        return None;
+    };
+    let val = state.items.get(active_idx)?.value;
+    let max_val = state.items.iter().map(|b| b.value).max().unwrap_or(1);
+    Some((val, max_val, is_swap))
+}
+
 fn default_opponent(primary: SortAlgorithm) -> SortAlgorithm {
     if primary == SortAlgorithm::Merge {
         SortAlgorithm::Quick
@@ -87,7 +102,6 @@ fn read_initial_query() -> InitialSortQuery {
     if let Some(raw) = params.get("custom")
         && let Ok(values) = parse_custom_values(&raw)
     {
-        cfg.array_len = values.len();
         cfg.custom_text = values
             .iter()
             .map(u16::to_string)
@@ -177,8 +191,7 @@ fn SortingStage(
                     {move || {
                         let step_idx = player.step_index.get();
                         timeline.with(|tl| {
-                            tl.frame(step_idx)
-                                .or_else(|| tl.frames().first())
+                            tl.frame_clamped(step_idx)
                                 .map_or("Initial", |frame| frame.phase)
                         })
                     }}
@@ -188,8 +201,7 @@ fn SortingStage(
                         {move || {
                             let step_idx = player.step_index.get();
                             let c = timeline.with(|tl| {
-                                tl.frame(step_idx)
-                                    .or_else(|| tl.frames().first())
+                                tl.frame_clamped(step_idx)
                                     .map_or(0, |f| f.state.comparisons)
                             });
                             format!("Comparisons: {c}")
@@ -199,8 +211,7 @@ fn SortingStage(
                         {move || {
                             let step_idx = player.step_index.get();
                             let w = timeline.with(|tl| {
-                                tl.frame(step_idx)
-                                    .or_else(|| tl.frames().first())
+                                tl.frame_clamped(step_idx)
                                     .map_or(0, |f| f.state.writes)
                             });
                             format!("Writes: {w}")
@@ -219,7 +230,7 @@ fn SortingStage(
                     {move || {
                         let step_idx = player.step_index.get();
                         let range_rect = timeline.with(|tl| {
-                            let frame = tl.frame(step_idx).or_else(|| tl.frames().first())?;
+                            let frame = tl.frame_clamped(step_idx)?;
                             let (lo, hi) = frame.state.active_range?;
                             let n = frame.state.items.len();
                             if n == 0 {
@@ -269,9 +280,7 @@ fn SortingStage(
                                     let sub = player.sub_progress.get();
                                     let eased = ease_in_out_cubic(sub);
                                     timeline.with(|tl| {
-                                        let Some(frame) =
-                                            tl.frame(step_idx).or_else(|| tl.frames().first())
-                                        else {
+                                        let Some(frame) = tl.frame_clamped(step_idx) else {
                                             return (
                                                 slot_x(idx),
                                                 STAGE_BOTTOM - 14.0,
@@ -451,20 +460,13 @@ pub fn SortingStudioPage() -> impl IntoView {
         if !sound_enabled.get() {
             return;
         }
-        let tone = timeline_a.with(|tl| {
-            let frame = tl.frame(step_idx)?;
-            let state = &frame.state;
-            let (is_swap, active_idx) = if let Some(&i) = state.swapping.first() {
-                (true, i)
-            } else if let Some(&i) = state.comparing.first() {
-                (false, i)
-            } else {
-                return None;
-            };
-            let val = state.items.get(active_idx)?.value;
-            let max_val = state.items.iter().map(|b| b.value).max().unwrap_or(1);
-            Some((val, max_val, is_swap))
-        });
+        let tone_a = timeline_a.with(|tl| tone_for_step(tl, step_idx));
+        let tone_b = timeline_b.with(|tl| tone_for_step(tl, step_idx));
+        let tone = if race_mode.get() {
+            tone_a.or(tone_b)
+        } else {
+            tone_a
+        };
         if let Some((val, max_val, is_swap)) = tone {
             play_sort_tone(val, max_val, is_swap);
         }
@@ -476,11 +478,7 @@ pub fn SortingStudioPage() -> impl IntoView {
 
     let current_frame_a = Memo::new(move |_| {
         let idx = player.step_index.get();
-        timeline_a.with(|tl| {
-            tl.frame(idx)
-                .cloned()
-                .or_else(|| tl.frames().first().cloned())
-        })
+        timeline_a.with(|tl| tl.frame_clamped(idx).cloned())
     });
 
     let on_size_change = move |ev: leptos::ev::Event| {
@@ -504,7 +502,6 @@ pub fn SortingStudioPage() -> impl IntoView {
         let raw = custom_input.get();
         match parse_custom_values(&raw) {
             Ok(values) => {
-                array_len.set(values.len());
                 custom_values.set(Some(values));
                 custom_error.set(None);
                 reset_playback();

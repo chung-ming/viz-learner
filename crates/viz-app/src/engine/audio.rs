@@ -1,4 +1,7 @@
 use std::cell::RefCell;
+use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
+use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{AudioContext, OscillatorType};
 
 thread_local! {
@@ -23,7 +26,11 @@ pub fn play_sort_tone(value: u16, max_value: u16, is_swap: bool) {
             return;
         };
 
-        let _ = ctx.resume();
+        if let Ok(promise) = ctx.resume() {
+            spawn_local(async move {
+                let _ = JsFuture::from(promise).await;
+            });
+        }
 
         let ratio = (f64::from(value) / f64::from(max_value.max(1))).clamp(0.0, 1.0);
         let freq = 220.0 + ratio * 440.0;
@@ -52,9 +59,22 @@ pub fn play_sort_tone(value: u16, max_value: u16, is_swap: bool) {
             return;
         }
         if gain.connect_with_audio_node(&ctx.destination()).is_err() {
+            let _ = osc.disconnect();
             return;
         }
-        let _ = osc.start_with_when(now);
+        if osc.start_with_when(now).is_err() {
+            let _ = osc.disconnect();
+            let _ = gain.disconnect();
+            return;
+        }
         let _ = osc.stop_with_when(now + 0.06);
+
+        let gain_for_cleanup = gain.clone();
+        let osc_for_cleanup = osc.clone();
+        let onended = Closure::once_into_js(move || {
+            let _ = gain_for_cleanup.disconnect();
+            let _ = osc_for_cleanup.disconnect();
+        });
+        osc.set_onended(Some(onended.unchecked_ref()));
     });
 }

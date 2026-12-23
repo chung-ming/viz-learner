@@ -26,6 +26,11 @@ test.describe("Viz Learner smoke suite", () => {
     await expect(page).toHaveURL(/\/viz-learner\/topics\/sorting/);
     await expect(page.getByRole("heading", { name: "Bubble Sort" })).toBeVisible();
 
+    // Sound toggle enables Web Audio tones without runtime errors
+    const soundButton = page.getByRole("button", { name: "Sound" });
+    await soundButton.click();
+    await expect(soundButton).toHaveAttribute("aria-pressed", "true");
+
     // Switch algorithm, step forward, verify URL query sync & hard reload fallback
     await page.getByRole("tab", { name: "Quick" }).click();
     await expect(page.getByRole("heading", { name: "Quick Sort" })).toBeVisible();
@@ -55,9 +60,8 @@ test.describe("Viz Learner smoke suite", () => {
     await expect(page.getByRole("heading", { name: "Inside Viz Learner" })).toBeVisible();
     await expect(page.locator(".toc-card")).toHaveCount(14);
     await page.getByLabel("Search study guide").fill("proptest");
-    const filteredCount = await page.locator(".toc-card").count();
-    expect(filteredCount).toBeGreaterThan(0);
-    expect(filteredCount).toBeLessThan(14);
+    await expect(page.locator(".toc-card")).not.toHaveCount(14);
+    await expect.poll(() => page.locator(".toc-card").count()).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Clear" }).click();
     await expect(page.locator(".toc-card")).toHaveCount(14);
 
@@ -68,10 +72,13 @@ test.describe("Viz Learner smoke suite", () => {
     await expect(page).toHaveURL(/\/viz-learner\/topics\/sorting\?algo=insertion&preset=nearly-sorted/);
     await expect(page.getByRole("heading", { name: "Insertion Sort" })).toBeVisible();
 
-    // Custom array input updates the stage bars
+    // Custom array input updates the stage bars without breaking slider state
     await page.getByLabel("Custom array values").fill("9, 1, 5, 5, 2");
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(page.locator(".bar-rect")).toHaveCount(5);
+    await expect(page.locator(".mini-slider")).toHaveValue("10");
+    await page.getByRole("button", { name: "Clear" }).click();
+    await expect(page.locator(".bar-rect")).toHaveCount(10);
 
     // Race Mode renders two side-by-side stages
     await page.getByRole("button", { name: "Race" }).click();
@@ -114,6 +121,33 @@ test.describe("Viz Learner smoke suite", () => {
     );
     expect(fatalConsoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
+  });
+
+  test("race mode keeps a finished shorter stage in its final state", async ({
+    page,
+  }) => {
+    await page.goto(
+      `${BASE}/topics/sorting?algo=merge&algo2=bubble&race=1&preset=reversed&n=8&step=999`,
+      { waitUntil: "networkidle" },
+    );
+    await expect(page.locator(".sorting-svg")).toHaveCount(2);
+    await expect(page.locator(".finished-badge")).toHaveCount(2);
+
+    const sortedStages = await page.evaluate(() =>
+      [...document.querySelectorAll(".sorting-svg")].map((svg) => {
+        const bars = [...svg.querySelectorAll(".bar-rect")]
+          .map((el) => ({
+            x: Number(el.getAttribute("x")),
+            height: Number(el.getAttribute("height")),
+          }))
+          .sort((a, b) => a.x - b.x);
+        return (
+          bars.length > 0 &&
+          bars.every((bar, i) => i === 0 || bar.height >= bars[i - 1].height)
+        );
+      }),
+    );
+    expect(sortedStages).toEqual([true, true]);
   });
 
   test("desktop layout and keyboard shortcuts", async ({ page }) => {
