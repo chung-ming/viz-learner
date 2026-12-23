@@ -59,7 +59,7 @@ jobs:
           ./scripts/check_bundle_size.sh
 
       - name: Setup Node.js for Playwright E2E
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
