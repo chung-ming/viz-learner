@@ -137,6 +137,78 @@ pub struct DocChapter {
     pub sections: &'static [DocSection],
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LiveLink {
+    pub label: &'static str,
+    pub href: &'static str,
+}
+
+const SORTING_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Insertion on Nearly Sorted",
+        href: "/topics/sorting?algo=insertion&preset=nearly-sorted",
+    },
+    LiveLink {
+        label: "Bubble vs. Merge Race",
+        href: "/topics/sorting?algo=bubble&algo2=merge&race=1&preset=reversed",
+    },
+    LiveLink {
+        label: "Quick Sort with Duplicates",
+        href: "/topics/sorting?algo=quick&custom=9,1,5,5,2,8,5,3",
+    },
+];
+
+const ROUTING_LIVE_LINKS: &[LiveLink] = &[LiveLink {
+    label: "Open URL-Synced Sorting State",
+    href: "/topics/sorting?algo=merge&preset=reversed&n=12&step=10",
+}];
+
+const SORTING_UI_LIVE_LINKS: &[LiveLink] = &[LiveLink {
+    label: "Watch Bubble vs. Quick Race",
+    href: "/topics/sorting?algo=bubble&algo2=quick&race=1&preset=random&n=12",
+}];
+
+#[must_use]
+pub fn chapter_live_links(slug: &str) -> &'static [LiveLink] {
+    match slug {
+        "sorting-algorithms" => SORTING_LIVE_LINKS,
+        "routing-errors" => ROUTING_LIVE_LINKS,
+        "sorting-ui" => SORTING_UI_LIVE_LINKS,
+        _ => &[],
+    }
+}
+
+#[must_use]
+pub fn chapter_matches_query(chapter: &DocChapter, query: &str) -> bool {
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+
+    trimmed.split_whitespace().all(|raw_term| {
+        let term = raw_term.to_lowercase();
+        contains_ci(chapter.title, &term)
+            || contains_ci(chapter.short_title, &term)
+            || contains_ci(chapter.subtitle, &term)
+            || contains_ci(chapter.slug, &term)
+            || contains_ci(chapter.number, &term)
+            || chapter.files.iter().any(|f| contains_ci(f, &term))
+            || chapter.cs_tags.iter().any(|t| contains_ci(t, &term))
+            || chapter
+                .rust_concepts
+                .iter()
+                .any(|c| contains_ci(c.term, &term) || contains_ci(c.meaning, &term))
+            || chapter
+                .sections
+                .iter()
+                .any(|s| contains_ci(s.heading, &term))
+    })
+}
+
+fn contains_ci(haystack: &str, needle_lower: &str) -> bool {
+    haystack.to_lowercase().contains(needle_lower)
+}
+
 #[must_use]
 pub fn all_chapters() -> Vec<&'static DocChapter> {
     PARTS
@@ -168,6 +240,53 @@ pub fn chapter_neighbors(slug: &str) -> (Option<&'static DocChapter>, Option<&'s
 mod tests {
     use super::*;
     use std::collections::HashSet;
+
+    #[test]
+    fn chapter_search_matches_titles_files_and_concepts() {
+        let chapters = all_chapters();
+        assert_eq!(
+            chapters
+                .iter()
+                .filter(|ch| chapter_matches_query(ch, ""))
+                .count(),
+            14
+        );
+        assert_eq!(
+            chapters
+                .iter()
+                .filter(|ch| chapter_matches_query(ch, "   "))
+                .count(),
+            14
+        );
+        for query in ["Rc", "proptest", "CSP", "player.rs"] {
+            assert!(
+                chapters.iter().any(|ch| chapter_matches_query(ch, query)),
+                "expected at least one chapter matching '{query}'"
+            );
+        }
+        assert!(
+            !chapters
+                .iter()
+                .any(|ch| chapter_matches_query(ch, "zzzz-no-such-term"))
+        );
+    }
+
+    #[test]
+    fn live_links_point_to_topic_routes() {
+        for chapter in all_chapters() {
+            for link in chapter_live_links(chapter.slug) {
+                assert!(!link.label.is_empty());
+                assert!(
+                    link.href.starts_with("/topics/"),
+                    "live link '{}' should start with /topics/",
+                    link.href
+                );
+            }
+        }
+        assert!(!chapter_live_links("sorting-algorithms").is_empty());
+        assert!(!chapter_live_links("routing-errors").is_empty());
+        assert!(!chapter_live_links("sorting-ui").is_empty());
+    }
 
     #[test]
     fn study_guide_chapters_are_well_formed() {

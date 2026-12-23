@@ -3,12 +3,15 @@ use crate::components::code_block::{CodeEditorCard, RichText};
 use crate::components::graph_stage::GraphStage;
 use crate::components::icons::{
     IconArrowLeft, IconArrowRight, IconBook, IconChevronDown, IconCode, IconCompass, IconCpu,
-    IconLayers, IconLightbulb, IconList, IconShield,
+    IconLayers, IconLightbulb, IconList, IconPlay, IconSearch, IconShield,
 };
 use crate::routes::AppLink;
 use leptos::prelude::*;
 use leptos_router::hooks::use_params_map;
-use viz_core::docs::{CalloutKind, DocChapter, PARTS, StudyPart, chapter_neighbors, find_chapter};
+use viz_core::docs::{
+    CalloutKind, DocChapter, PARTS, StudyPart, chapter_live_links, chapter_matches_query,
+    chapter_neighbors, find_chapter,
+};
 use viz_core::engine::graph::{GraphEdge, GraphNode, GraphPacket, GraphScene, NodeTone};
 use viz_core::engine::strip::{CellStripScene, CellTone, StripCell, StripPointer};
 
@@ -165,6 +168,31 @@ pub fn DocsPage() -> impl IntoView {
 
 #[component]
 fn DocsTocPage() -> impl IntoView {
+    let query = RwSignal::new(String::new());
+
+    let filtered_parts = Memo::new(move |_| {
+        let q = query.get();
+        PARTS
+            .iter()
+            .filter_map(|group| {
+                let matched: Vec<&'static DocChapter> = group
+                    .chapters
+                    .iter()
+                    .filter(|ch| chapter_matches_query(ch, &q))
+                    .collect();
+                if matched.is_empty() {
+                    None
+                } else {
+                    Some((group.part, matched))
+                }
+            })
+            .collect::<Vec<_>>()
+    });
+
+    let match_count = Memo::new(move |_| {
+        filtered_parts.with(|parts| parts.iter().map(|(_, chs)| chs.len()).sum::<usize>())
+    });
+
     view! {
         <div class="toc-page container">
             <header class="toc-header">
@@ -173,58 +201,113 @@ fn DocsTocPage() -> impl IntoView {
                 <p class="toc-subtitle">
                     "A high-level to low-level walkthrough of the entire Rust, WebAssembly, SVG, and CI/CD codebase—organized into four parts and fourteen chapters."
                 </p>
+
+                <div class="docs-search-wrap">
+                    <div class="docs-search-bar">
+                        <span class="docs-search-icon"><IconSearch /></span>
+                        <input
+                            type="search"
+                            class="docs-search-input"
+                            placeholder="Search titles, files, or concepts (e.g. Rc, proptest, CSP, player.rs)"
+                            aria-label="Search study guide"
+                            prop:value=move || query.get()
+                            on:input=move |ev| query.set(event_target_value(&ev))
+                        />
+                        {move || {
+                            (!query.get().trim().is_empty()).then(|| view! {
+                                <button
+                                    type="button"
+                                    class="docs-search-clear"
+                                    on:click=move |_| query.set(String::new())
+                                >
+                                    "Clear"
+                                </button>
+                            })
+                        }}
+                    </div>
+                    {move || {
+                        (!query.get().trim().is_empty()).then(|| {
+                            let count = match_count.get();
+                            let label = if count == 1 {
+                                "1 matching chapter".to_string()
+                            } else {
+                                format!("{count} matching chapters")
+                            };
+                            view! { <span class="docs-search-count">{label}</span> }
+                        })
+                    }}
+                </div>
             </header>
 
             <div class="toc-parts">
-                {PARTS
-                    .iter()
-                    .map(|group| {
-                        view! {
-                            <section class="toc-part">
-                                <div class="toc-part-head">
-                                    <div class="toc-part-title-row">
-                                        <span class="toc-part-icon">{part_icon(group.part)}</span>
-                                        <div>
-                                            <span class="eyebrow">{group.part.roman()}</span>
-                                            <h2 class="toc-part-title">{group.part.title()}</h2>
-                                        </div>
-                                    </div>
-                                    <p class="toc-part-summary">{group.part.summary()}</p>
-                                </div>
-                                <div class="toc-grid">
-                                    {group
-                                        .chapters
-                                        .iter()
-                                        .map(|ch| {
-                                            let href = format!("/docs/{}", ch.slug);
-                                            view! {
-                                                <AppLink href=href class="toc-card">
-                                                    <div class="toc-card-top">
-                                                        <span class="toc-ch-num">{format!("Chapter {}", ch.number)}</span>
-                                                    </div>
-                                                    <h3 class="toc-card-title"><RichText text=ch.title /></h3>
-                                                    <p class="toc-card-sub"><RichText text=ch.subtitle /></p>
-                                                    <div class="toc-files">
-                                                        {ch.files
-                                                            .iter()
-                                                            .take(3)
-                                                            .map(|f| view! {
-                                                                <code class="file-chip">
-                                                                    <IconCode />
-                                                                    <span>{*f}</span>
-                                                                </code>
-                                                            })
-                                                            .collect_view()}
-                                                    </div>
-                                                </AppLink>
-                                            }
-                                        })
-                                        .collect_view()}
-                                </div>
-                            </section>
+                {move || {
+                    let parts = filtered_parts.get();
+                    if parts.is_empty() {
+                        return view! {
+                            <div class="docs-search-empty">
+                                <p>"No matching chapters."</p>
+                                <button
+                                    type="button"
+                                    class="btn"
+                                    on:click=move |_| query.set(String::new())
+                                >
+                                    "Show all chapters"
+                                </button>
+                            </div>
                         }
-                    })
-                    .collect_view()}
+                        .into_any();
+                    }
+
+                    parts
+                        .into_iter()
+                        .map(|(part, chapters)| {
+                            view! {
+                                <section class="toc-part">
+                                    <div class="toc-part-head">
+                                        <div class="toc-part-title-row">
+                                            <span class="toc-part-icon">{part_icon(part)}</span>
+                                            <div>
+                                                <span class="eyebrow">{part.roman()}</span>
+                                                <h2 class="toc-part-title">{part.title()}</h2>
+                                            </div>
+                                        </div>
+                                        <p class="toc-part-summary">{part.summary()}</p>
+                                    </div>
+                                    <div class="toc-grid">
+                                        {chapters
+                                            .into_iter()
+                                            .map(|ch| {
+                                                let href = format!("/docs/{}", ch.slug);
+                                                view! {
+                                                    <AppLink href=href class="toc-card">
+                                                        <div class="toc-card-top">
+                                                            <span class="toc-ch-num">{format!("Chapter {}", ch.number)}</span>
+                                                        </div>
+                                                        <h3 class="toc-card-title"><RichText text=ch.title /></h3>
+                                                        <p class="toc-card-sub"><RichText text=ch.subtitle /></p>
+                                                        <div class="toc-files">
+                                                            {ch.files
+                                                                .iter()
+                                                                .take(3)
+                                                                .map(|f| view! {
+                                                                    <code class="file-chip">
+                                                                        <IconCode />
+                                                                        <span>{*f}</span>
+                                                                    </code>
+                                                                })
+                                                                .collect_view()}
+                                                        </div>
+                                                    </AppLink>
+                                                }
+                                            })
+                                            .collect_view()}
+                                    </div>
+                                </section>
+                            }
+                        })
+                        .collect_view()
+                        .into_any()
+                }}
             </div>
         </div>
     }
@@ -233,6 +316,7 @@ fn DocsTocPage() -> impl IntoView {
 #[component]
 fn ChapterReaderView(chapter: &'static DocChapter) -> impl IntoView {
     let (prev_ch, next_ch) = chapter_neighbors(chapter.slug);
+    let live_links = chapter_live_links(chapter.slug);
     let is_primitives = chapter.slug == "primitives";
     let graph_scene = Signal::derive(sample_graph_scene);
     let strip_scene = Signal::derive(sample_strip_scene);
@@ -327,6 +411,27 @@ fn ChapterReaderView(chapter: &'static DocChapter) -> impl IntoView {
                             .collect_view()}
                     </div>
                 </header>
+
+                {(!live_links.is_empty()).then(|| {
+                    view! {
+                        <nav class="live-links-bar" aria-label="Live examples">
+                            <span class="eyebrow live-links-label">"Try live"</span>
+                            <div class="live-links-row">
+                                {live_links
+                                    .iter()
+                                    .map(|link| {
+                                        view! {
+                                            <AppLink href=link.href class="live-link-chip">
+                                                <IconPlay />
+                                                <span>{link.label}</span>
+                                            </AppLink>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </div>
+                        </nav>
+                    }
+                })}
 
                 {(!chapter.rust_concepts.is_empty()).then(|| {
                     view! {

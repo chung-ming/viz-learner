@@ -49,11 +49,36 @@ test.describe("Viz Learner smoke suite", () => {
     expect(["light", "dark"]).toContain(theme);
     expect(metaColor).toBe(theme === "dark" ? "#0b0e14" : "#f8f9fa");
 
-    // Navigate to Docs Study Guide TOC, open Chapter 05 Primitives, test code editor & hard reload
+    // Navigate to Docs Study Guide TOC, test instant search, open Chapter 05 Primitives, test code editor & hard reload
     await page.getByRole("link", { name: "Docs" }).click();
     await expect(page).toHaveURL(/\/viz-learner\/docs/);
     await expect(page.getByRole("heading", { name: "Inside Viz Learner" })).toBeVisible();
     await expect(page.locator(".toc-card")).toHaveCount(14);
+    await page.getByLabel("Search study guide").fill("proptest");
+    const filteredCount = await page.locator(".toc-card").count();
+    expect(filteredCount).toBeGreaterThan(0);
+    expect(filteredCount).toBeLessThan(14);
+    await page.getByRole("button", { name: "Clear" }).click();
+    await expect(page.locator(".toc-card")).toHaveCount(14);
+
+    // Deep link from Sorting Algorithms chapter opens URL-synced state
+    await page.locator('a[href$="/docs/sorting-algorithms"]').click();
+    await expect(page).toHaveURL(/\/viz-learner\/docs\/sorting-algorithms/);
+    await page.getByRole("link", { name: /Insertion on Nearly Sorted/i }).click();
+    await expect(page).toHaveURL(/\/viz-learner\/topics\/sorting\?algo=insertion&preset=nearly-sorted/);
+    await expect(page.getByRole("heading", { name: "Insertion Sort" })).toBeVisible();
+
+    // Custom array input updates the stage bars
+    await page.getByLabel("Custom array values").fill("9, 1, 5, 5, 2");
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page.locator(".bar-rect")).toHaveCount(5);
+
+    // Race Mode renders two side-by-side stages
+    await page.getByRole("button", { name: "Race" }).click();
+    await expect(page.locator(".sorting-svg")).toHaveCount(2);
+
+    // Return to Docs Chapter 05 Primitives to verify diagrams and code editor
+    await page.getByRole("link", { name: "Docs" }).click();
     await page.getByRole("link", { name: /Chapter 05/i }).click();
     await expect(page).toHaveURL(/\/viz-learner\/docs\/primitives/);
     await page.reload({ waitUntil: "networkidle" });

@@ -250,6 +250,32 @@ impl DatasetPreset {
     }
 }
 
+/// Parses a user-supplied list of integers separated by commas or whitespace.
+///
+/// Enforces 2 to 18 values in the inclusive range `1..=999`.
+pub fn parse_custom_values(input: &str) -> Result<Vec<u16>, &'static str> {
+    let mut values = Vec::new();
+    for raw in input.split(|c: char| c == ',' || c.is_whitespace()) {
+        if raw.is_empty() {
+            continue;
+        }
+        let parsed = raw
+            .parse::<u16>()
+            .map_err(|_| "Enter whole numbers separated by commas or spaces (1–999).")?;
+        if !(1..=999).contains(&parsed) {
+            return Err("Values must be between 1 and 999.");
+        }
+        values.push(parsed);
+        if values.len() > 18 {
+            return Err("Enter at most 18 numbers.");
+        }
+    }
+    if values.len() < 2 {
+        return Err("Enter at least 2 numbers.");
+    }
+    Ok(values)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BarItem {
     pub id: usize,
@@ -949,6 +975,22 @@ mod tests {
                 algorithm
             );
         }
+    }
+
+    #[test]
+    fn parse_custom_values_validates_bounds_and_tokens() {
+        assert_eq!(
+            parse_custom_values("9, 1, 5, 5, 2"),
+            Ok(vec![9, 1, 5, 5, 2])
+        );
+        assert_eq!(parse_custom_values("10  20\t30"), Ok(vec![10, 20, 30]));
+        assert_eq!(parse_custom_values(" 7, , 3 , "), Ok(vec![7, 3]));
+        assert!(parse_custom_values("").is_err());
+        assert!(parse_custom_values("42").is_err());
+        assert!(parse_custom_values("0, 5").is_err());
+        assert!(parse_custom_values("1, 1000").is_err());
+        assert!(parse_custom_values("1, abc, 3").is_err());
+        assert!(parse_custom_values("1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19").is_err());
     }
 
     #[test]
