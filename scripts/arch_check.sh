@@ -54,9 +54,14 @@ for route in $live_routes; do
   fi
 done
 
+# 8. Internal navigation must use crate::routes::AppLink so subpath BASE_PATH is preserved
+if grep -REn --exclude='routes.rs' '(leptos_router::components::A|<A[[:space:]])' crates/viz-app/src/ >/dev/null 2>&1; then
+  fail "Direct leptos_router <A> used outside crates/viz-app/src/routes.rs. Use crate::routes::AppLink so VIZ_BASE_PATH is prepended."
+fi
+
 if [ "$ERRORS" -gt 0 ]; then
   echo "arch_check failed with $ERRORS violation(s)." >&2
   exit 1
 fi
 
-echo "arch_check passed: workspace boundaries, player API, theme tokens, copy rules, proptest coverage, and routes are valid."
+echo "arch_check passed: workspace boundaries, player API, theme tokens, copy rules, proptest coverage, routes, and AppLink are valid."

@@ -1,5 +1,7 @@
 # Viz Learner
 
+**Live Site:** [https://chung-ming.github.io/viz-learner/](https://chung-ming.github.io/viz-learner/)
+
 Interactive computer science visualizations built in Rust and WebAssembly with Ayu Light and Ayu Dark themes.
 
 ## Architecture

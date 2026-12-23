@@ -1,5 +1,5 @@
+use crate::routes::AppLink;
 use leptos::prelude::*;
-use leptos_router::components::A;
 use viz_core::topics::{TOPICS, TopicCategory, TopicStatus};
 
 #[component]
@@ -47,13 +47,13 @@ pub fn HomePage() -> impl IntoView {
                             .map(|topic| {
                                 if topic.status == TopicStatus::Live {
                                     view! {
-                                        <A href=topic.route attr:class="topic-card topic-card-live">
+                                        <AppLink href=topic.route class="topic-card topic-card-live">
                                             <div class="topic-card-top">
                                                 <span class="badge badge-live">{topic.category.label()}</span>
                                             </div>
                                             <h2 class="topic-card-title">{topic.title}</h2>
                                             <p class="topic-card-summary">{topic.summary}</p>
-                                        </A>
+                                        </AppLink>
                                     }.into_any()
                                 } else {
                                     view! {

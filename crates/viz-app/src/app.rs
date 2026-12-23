@@ -2,15 +2,11 @@ use crate::components::navbar::Navbar;
 use crate::components::theme::provide_theme;
 use crate::pages::docs::DocsPage;
 use crate::pages::home::HomePage;
+use crate::routes::{AppLink, BASE_PATH};
 use crate::topics::sorting::SortingStudioPage;
 use leptos::prelude::*;
-use leptos_router::components::{A, Route, Router, Routes};
+use leptos_router::components::{Route, Router, Routes};
 use leptos_router::path;
-
-const BASE_PATH: &str = match option_env!("VIZ_BASE_PATH") {
-    Some(value) => value,
-    None => "",
-};
 
 #[component]
 pub fn App() -> impl IntoView {
@@ -38,7 +34,7 @@ fn NotFoundPage() -> impl IntoView {
     view! {
         <section class="empty-state container">
             <h1>"Page not found"</h1>
-            <A href="/" attr:class="btn btn-primary">"Topics"</A>
+            <AppLink href="/" class="btn btn-primary">"Topics"</AppLink>
         </section>
     }
 }

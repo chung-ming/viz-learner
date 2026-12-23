@@ -1,6 +1,6 @@
 use crate::components::theme::{ThemeController, ThemeMode};
+use crate::routes::AppLink;
 use leptos::prelude::*;
-use leptos_router::components::A;
 
 #[component]
 pub fn Navbar() -> impl IntoView {
@@ -9,7 +9,7 @@ pub fn Navbar() -> impl IntoView {
     view! {
         <header class="navbar">
             <div class="navbar-inner container">
-                <A href="/" attr:class="brand">
+                <AppLink href="/" class="brand">
                     <span class="brand-mark" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
                             <rect x="2" y="13" width="4" height="9" rx="1.5" fill="currentColor" opacity="0.45" />
@@ -18,11 +18,11 @@ pub fn Navbar() -> impl IntoView {
                         </svg>
                     </span>
                     <span class="brand-text">"Viz Learner"</span>
-                </A>
+                </AppLink>
 
                 <nav class="nav-links" aria-label="Primary">
-                    <A href="/" exact=true attr:class="nav-link">"Topics"</A>
-                    <A href="/docs" attr:class="nav-link">"Docs"</A>
+                    <AppLink href="/" exact=true class="nav-link">"Topics"</AppLink>
+                    <AppLink href="/docs" class="nav-link">"Docs"</AppLink>
                     {move || {
                         theme.map(|ctrl| {
                             let is_dark = move || ctrl.mode.get() == ThemeMode::Dark;

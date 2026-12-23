@@ -2,6 +2,7 @@ mod app;
 mod components;
 mod engine;
 mod pages;
+mod routes;
 mod topics;
 
 use app::App;

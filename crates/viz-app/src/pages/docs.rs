@@ -1,5 +1,5 @@
+use crate::routes::AppLink;
 use leptos::prelude::*;
-use leptos_router::components::A;
 use leptos_router::hooks::use_params_map;
 use viz_core::docs::chapters::CHAPTERS;
 use viz_core::docs::{CalloutKind, chapter_index, find_chapter};
@@ -30,9 +30,9 @@ pub fn DocsPage() -> impl IntoView {
                                 current_chapter.get().is_some_and(|curr| curr.slug == slug)
                             };
                             view! {
-                                <A
+                                <AppLink
                                     href=href
-                                    attr:class=move || {
+                                    class=move || {
                                         if is_active() {
                                             "docs-chapter-link docs-chapter-link-active"
                                         } else {
@@ -42,7 +42,7 @@ pub fn DocsPage() -> impl IntoView {
                                 >
                                     <span class="docs-chapter-num">{ch.number}</span>
                                     <span>{ch.short_title}</span>
-                                </A>
+                                </AppLink>
                             }
                         })
                         .collect_view()}
@@ -116,19 +116,19 @@ pub fn DocsPage() -> impl IntoView {
                             {prev_ch.map(|prev| {
                                 let href = format!("/docs/{}", prev.slug);
                                 view! {
-                                    <A href=href attr:class="pager-link">
+                                    <AppLink href=href class="pager-link">
                                         <span class="pager-label">"← Previous"</span>
                                         <span class="pager-title">{format!("{} · {}", prev.number, prev.short_title)}</span>
-                                    </A>
+                                    </AppLink>
                                 }
                             })}
                             {next_ch.map(|next| {
                                 let href = format!("/docs/{}", next.slug);
                                 view! {
-                                    <A href=href attr:class="pager-link pager-link-next">
+                                    <AppLink href=href class="pager-link pager-link-next">
                                         <span class="pager-label">"Next →"</span>
                                         <span class="pager-title">{format!("{} · {}", next.number, next.short_title)}</span>
-                                    </A>
+                                    </AppLink>
                                 }
                             })}
                         </nav>
