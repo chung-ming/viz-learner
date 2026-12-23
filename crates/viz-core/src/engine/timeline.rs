@@ -1,4 +1,8 @@
 /// A single deterministic snapshot along a visualization timeline.
+///
+/// Storing immutable snapshots instead of mutating live DOM timers makes
+/// forward/backward stepping, timeline scrubbing, and `proptest!` verification
+/// straightforward and deterministic.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StepFrame<S> {
     pub state: S,

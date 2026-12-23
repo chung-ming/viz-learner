@@ -2,7 +2,8 @@ use crate::components::playback_dock::PlaybackDock;
 use crate::engine::player::PlayerController;
 use leptos::prelude::*;
 use viz_core::engine::easing::{arc_lift, ease_in_out_cubic, lerp};
-use viz_core::topics::sorting::{DatasetPreset, SortAlgorithm, SortState, build_sort_timeline};
+use viz_core::topics::sorting::{DatasetPreset, SortAlgorithm, build_sort_timeline};
+use wasm_bindgen::JsValue;
 
 const SVG_WIDTH: f64 = 600.0;
 const SVG_HEIGHT: f64 = 290.0;
@@ -10,12 +11,90 @@ const STAGE_PAD_X: f64 = 24.0;
 const STAGE_TOP: f64 = 38.0;
 const STAGE_BOTTOM: f64 = 248.0;
 
+struct InitialSortQuery {
+    algorithm: SortAlgorithm,
+    preset: DatasetPreset,
+    array_len: usize,
+    seed: u64,
+    step: usize,
+}
+
+fn read_initial_query() -> InitialSortQuery {
+    let mut cfg = InitialSortQuery {
+        algorithm: SortAlgorithm::Bubble,
+        preset: DatasetPreset::Random,
+        array_len: 10,
+        seed: 42,
+        step: 0,
+    };
+    let Some(window) = web_sys::window() else {
+        return cfg;
+    };
+    let Ok(search) = window.location().search() else {
+        return cfg;
+    };
+    let Ok(params) = web_sys::UrlSearchParams::new_with_str(&search) else {
+        return cfg;
+    };
+    if let Some(raw) = params.get("algo")
+        && let Some(algo) = SortAlgorithm::from_slug(&raw)
+    {
+        cfg.algorithm = algo;
+    }
+    if let Some(raw) = params.get("preset")
+        && let Some(preset) = DatasetPreset::from_slug(&raw)
+    {
+        cfg.preset = preset;
+    }
+    if let Some(raw) = params.get("n")
+        && let Ok(n) = raw.parse::<usize>()
+    {
+        cfg.array_len = n.clamp(6, 18);
+    }
+    if let Some(raw) = params.get("seed")
+        && let Ok(seed) = raw.parse::<u64>()
+    {
+        cfg.seed = seed;
+    }
+    if let Some(raw) = params.get("step")
+        && let Ok(step) = raw.parse::<usize>()
+    {
+        cfg.step = step;
+    }
+    cfg
+}
+
+fn replace_query_url(
+    algorithm: SortAlgorithm,
+    preset: DatasetPreset,
+    array_len: usize,
+    seed: u64,
+    step: usize,
+) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Ok(pathname) = window.location().pathname() else {
+        return;
+    };
+    let Ok(history) = window.history() else {
+        return;
+    };
+    let next_url = format!(
+        "{pathname}?algo={}&preset={}&n={array_len}&seed={seed}&step={step}",
+        algorithm.slug(),
+        preset.slug()
+    );
+    let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&next_url));
+}
+
 #[component]
 pub fn SortingStudioPage() -> impl IntoView {
-    let algorithm = RwSignal::new(SortAlgorithm::Bubble);
-    let preset = RwSignal::new(DatasetPreset::Random);
-    let array_len = RwSignal::new(10usize);
-    let seed = RwSignal::new(42u64);
+    let initial = read_initial_query();
+    let algorithm = RwSignal::new(initial.algorithm);
+    let preset = RwSignal::new(initial.preset);
+    let array_len = RwSignal::new(initial.array_len);
+    let seed = RwSignal::new(initial.seed);
 
     let timeline = Memo::new(move |_| {
         let data = preset.get().generate(array_len.get(), seed.get());
@@ -24,6 +103,23 @@ pub fn SortingStudioPage() -> impl IntoView {
 
     let total_steps = Signal::derive(move || timeline.with(|tl| tl.len()));
     let player = PlayerController::new(total_steps);
+
+    let max_initial = total_steps.get_untracked().saturating_sub(1);
+    if initial.step > 0 {
+        player.step_index.set(initial.step.min(max_initial));
+    }
+
+    Effect::new(move |_| {
+        let algo = algorithm.get();
+        let p = preset.get();
+        let n = array_len.get();
+        let s = seed.get();
+        let step = player.step_index.get();
+        let playing = player.is_playing.get();
+        if !playing {
+            replace_query_url(algo, p, n, s, step);
+        }
+    });
 
     let reset_playback = move || {
         player.reset();
@@ -163,11 +259,131 @@ pub fn SortingStudioPage() -> impl IntoView {
                                     aria-label="Sorting bars"
                                 >
                                     {move || {
-                                        let Some(frame) = current_frame.get() else {
-                                            return view! { <g /> }.into_any();
+                                        let step_idx = player.step_index.get();
+                                        let range_rect = timeline.with(|tl| {
+                                            let frame = tl.frame(step_idx).or_else(|| tl.frames().first())?;
+                                            let (lo, hi) = frame.state.active_range?;
+                                            let n = frame.state.items.len();
+                                            if n == 0 {
+                                                return None;
+                                            }
+                                            let usable_w = SVG_WIDTH - (STAGE_PAD_X * 2.0);
+                                            let slot_w = usable_w / (n as f64);
+                                            let rx = STAGE_PAD_X + (lo as f64) * slot_w;
+                                            let rw = ((hi.saturating_sub(lo) + 1) as f64) * slot_w;
+                                            Some((rx, rw))
+                                        });
+                                        range_rect.map(|(rx, rw)| {
+                                            view! {
+                                                <rect
+                                                    class="range-highlight"
+                                                    x=format!("{rx:.2}")
+                                                    y=format!("{:.2}", STAGE_TOP - 16.0)
+                                                    width=format!("{rw:.2}")
+                                                    height=format!("{:.2}", (STAGE_BOTTOM - STAGE_TOP) + 44.0)
+                                                    rx="10"
+                                                />
+                                            }
+                                        })
+                                    }}
+                                    <line
+                                        class="stage-baseline"
+                                        x1=format!("{STAGE_PAD_X:.2}")
+                                        y1=format!("{STAGE_BOTTOM:.2}")
+                                        x2=format!("{:.2}", SVG_WIDTH - STAGE_PAD_X)
+                                        y2=format!("{STAGE_BOTTOM:.2}")
+                                    />
+                                    {move || {
+                                        let n = array_len.get();
+                                        let usable_w = SVG_WIDTH - (STAGE_PAD_X * 2.0);
+                                        let slot_w = usable_w / (n.max(1) as f64);
+                                        let bar_gap = (slot_w * 0.22).clamp(4.0, 12.0);
+                                        let bar_w = (slot_w - bar_gap).max(10.0);
+                                        let max_bar_h = STAGE_BOTTOM - STAGE_TOP;
+                                        let slot_x = move |index: usize| {
+                                            STAGE_PAD_X + (index as f64) * slot_w + bar_gap / 2.0
                                         };
-                                        let progress = player.sub_progress.get();
-                                        render_bars(&frame.state, progress).into_any()
+
+                                        (0..n)
+                                            .map(|idx| {
+                                                let geometry = Memo::new(move |_| {
+                                                    let step_idx = player.step_index.get();
+                                                    let sub = player.sub_progress.get();
+                                                    let eased = ease_in_out_cubic(sub);
+                                                    timeline.with(|tl| {
+                                                        let Some(frame) = tl.frame(step_idx).or_else(|| tl.frames().first()) else {
+                                                            return (slot_x(idx), STAGE_BOTTOM - 14.0, 14.0, 0u16, "bar-rect bar-default");
+                                                        };
+                                                        let state = &frame.state;
+                                                        let val = state.items.get(idx).map_or(0, |b| b.value);
+                                                        let max_val = state.items.iter().map(|b| b.value).max().unwrap_or(1).max(1) as f64;
+                                                        let bar_h = ((val as f64) / max_val) * (max_bar_h - 14.0) + 14.0;
+                                                        let base_x = slot_x(idx);
+                                                        let base_y = STAGE_BOTTOM - bar_h;
+
+                                                        let (x, y) = match state.swap_motion {
+                                                            Some(motion) if idx == motion.from => {
+                                                                let from_x = slot_x(motion.to);
+                                                                (lerp(from_x, base_x, eased), base_y - arc_lift(sub, 18.0))
+                                                            }
+                                                            Some(motion) if idx == motion.to => {
+                                                                let from_x = slot_x(motion.from);
+                                                                (lerp(from_x, base_x, eased), base_y + arc_lift(sub, 8.0))
+                                                            }
+                                                            _ => (base_x, base_y),
+                                                        };
+
+                                                        let cls = if state.swapping.contains(&idx) {
+                                                            "bar-rect bar-swap"
+                                                        } else if state.comparing.contains(&idx) {
+                                                            "bar-rect bar-compare"
+                                                        } else if state.pivot == Some(idx) {
+                                                            "bar-rect bar-pivot"
+                                                        } else if state.sorted.contains(&idx) {
+                                                            "bar-rect bar-sorted"
+                                                        } else {
+                                                            "bar-rect bar-default"
+                                                        };
+
+                                                        (x, y, bar_h, val, cls)
+                                                    })
+                                                });
+
+                                                let index_x = format!("{:.2}", slot_x(idx) + bar_w / 2.0);
+                                                let index_y = format!("{:.2}", STAGE_BOTTOM + 22.0);
+                                                let bar_w_str = format!("{bar_w:.2}");
+                                                let index_label = idx.to_string();
+
+                                                view! {
+                                                    <g>
+                                                        <rect
+                                                            class=move || geometry.get().4
+                                                            x=move || format!("{:.2}", geometry.get().0)
+                                                            y=move || format!("{:.2}", geometry.get().1)
+                                                            width=bar_w_str
+                                                            height=move || format!("{:.2}", geometry.get().2)
+                                                            rx="6"
+                                                        />
+                                                        <text
+                                                            class="bar-value-label"
+                                                            x=move || format!("{:.2}", geometry.get().0 + bar_w / 2.0)
+                                                            y=move || format!("{:.2}", (geometry.get().1 - 7.0).max(14.0))
+                                                            text-anchor="middle"
+                                                        >
+                                                            {move || geometry.get().3.to_string()}
+                                                        </text>
+                                                        <text
+                                                            class="bar-index-label"
+                                                            x=index_x
+                                                            y=index_y
+                                                            text-anchor="middle"
+                                                        >
+                                                            {index_label}
+                                                        </text>
+                                                    </g>
+                                                }
+                                            })
+                                            .collect_view()
                                     }}
                                 </svg>
                             </div>
@@ -249,131 +465,4 @@ pub fn SortingStudioPage() -> impl IntoView {
             <PlaybackDock player=player />
         </div>
     }
-}
-
-fn render_bars(state: &SortState, sub_progress: f64) -> impl IntoView {
-    let n = state.items.len();
-    if n == 0 {
-        return view! { <g /> }.into_any();
-    }
-
-    let usable_w = SVG_WIDTH - (STAGE_PAD_X * 2.0);
-    let slot_w = usable_w / (n as f64);
-    let bar_gap = (slot_w * 0.22).clamp(4.0, 12.0);
-    let bar_w = (slot_w - bar_gap).max(10.0);
-    let max_val = state
-        .items
-        .iter()
-        .map(|b| b.value)
-        .max()
-        .unwrap_or(1)
-        .max(1) as f64;
-    let max_bar_h = STAGE_BOTTOM - STAGE_TOP;
-    let eased = ease_in_out_cubic(sub_progress);
-
-    let slot_x = |index: usize| STAGE_PAD_X + (index as f64) * slot_w + bar_gap / 2.0;
-
-    let range_highlight = state.active_range.map(|(lo, hi)| {
-        let rx = STAGE_PAD_X + (lo as f64) * slot_w;
-        let rw = ((hi - lo + 1) as f64) * slot_w;
-        view! {
-            <rect
-                class="range-highlight"
-                x=format!("{rx:.2}")
-                y=format!("{:.2}", STAGE_TOP - 16.0)
-                width=format!("{rw:.2}")
-                height=format!("{:.2}", max_bar_h + 44.0)
-                rx="10"
-            />
-        }
-    });
-
-    let bars = state
-        .items
-        .iter()
-        .enumerate()
-        .map(|(idx, item)| {
-            let bar_h = ((item.value as f64) / max_val) * (max_bar_h - 14.0) + 14.0;
-            let base_x = slot_x(idx);
-            let base_y = STAGE_BOTTOM - bar_h;
-
-            let (x, y) = match state.swap_motion {
-                Some(motion) if idx == motion.from => {
-                    let from_x = slot_x(motion.to);
-                    let cur_x = lerp(from_x, base_x, eased);
-                    let cur_y = base_y - arc_lift(sub_progress, 18.0);
-                    (cur_x, cur_y)
-                }
-                Some(motion) if idx == motion.to => {
-                    let from_x = slot_x(motion.from);
-                    let cur_x = lerp(from_x, base_x, eased);
-                    let cur_y = base_y + arc_lift(sub_progress, 8.0);
-                    (cur_x, cur_y)
-                }
-                _ => (base_x, base_y),
-            };
-
-            let fill_class = if state.swapping.contains(&idx) {
-                "bar-rect bar-swap"
-            } else if state.comparing.contains(&idx) {
-                "bar-rect bar-compare"
-            } else if state.pivot == Some(idx) {
-                "bar-rect bar-pivot"
-            } else if state.sorted.contains(&idx) {
-                "bar-rect bar-sorted"
-            } else {
-                "bar-rect bar-default"
-            };
-
-            let value_label = item.value.to_string();
-            let index_label = idx.to_string();
-            let label_x = x + bar_w / 2.0;
-            let label_y = (y - 7.0).max(14.0);
-            let index_x = base_x + bar_w / 2.0;
-
-            view! {
-                <g>
-                    <rect
-                        class=fill_class
-                        x=format!("{x:.2}")
-                        y=format!("{y:.2}")
-                        width=format!("{bar_w:.2}")
-                        height=format!("{bar_h:.2}")
-                        rx="6"
-                    />
-                    <text
-                        class="bar-value-label"
-                        x=format!("{label_x:.2}")
-                        y=format!("{label_y:.2}")
-                        text-anchor="middle"
-                    >
-                        {value_label}
-                    </text>
-                    <text
-                        class="bar-index-label"
-                        x=format!("{index_x:.2}")
-                        y=format!("{:.2}", STAGE_BOTTOM + 22.0)
-                        text-anchor="middle"
-                    >
-                        {index_label}
-                    </text>
-                </g>
-            }
-        })
-        .collect_view();
-
-    view! {
-        <g>
-            {range_highlight}
-            <line
-                class="stage-baseline"
-                x1=format!("{STAGE_PAD_X:.2}")
-                y1=format!("{STAGE_BOTTOM:.2}")
-                x2=format!("{:.2}", SVG_WIDTH - STAGE_PAD_X)
-                y2=format!("{STAGE_BOTTOM:.2}")
-            />
-            {bars}
-        </g>
-    }
-    .into_any()
 }

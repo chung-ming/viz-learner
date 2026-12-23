@@ -59,9 +59,14 @@ if grep -REn --exclude='routes.rs' '(leptos_router::components::A|<A[[:space:]])
   fail "Direct leptos_router <A> used outside crates/viz-app/src/routes.rs. Use crate::routes::AppLink so VIZ_BASE_PATH is prepended."
 fi
 
+# 9. Ban inner_html in UI code to prevent DOM XSS
+if grep -REn 'inner_html' crates/viz-app/src/ >/dev/null 2>&1; then
+  fail "inner_html found in crates/viz-app/src/. Render escaped view! nodes instead to prevent DOM XSS."
+fi
+
 if [ "$ERRORS" -gt 0 ]; then
   echo "arch_check failed with $ERRORS violation(s)." >&2
   exit 1
 fi
 
-echo "arch_check passed: workspace boundaries, player API, theme tokens, copy rules, proptest coverage, routes, and AppLink are valid."
+echo "arch_check passed: workspace boundaries, player API, theme tokens, copy rules, proptest coverage, routes, AppLink, and inner_html ban are valid."

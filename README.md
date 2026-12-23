@@ -6,16 +6,20 @@ Interactive computer science visualizations built in Rust and WebAssembly with A
 
 ## Architecture
 
-- **`crates/viz-core`** — Pure Rust simulations, `Timeline<S>`, easing, `proptest` invariants, topic catalog, and documentation chapters.
-- **`crates/viz-app`** — Leptos CSR WebAssembly frontend with reactive SVG stages, shared `PlayerController`, and `/docs`.
-- **`scripts/arch_check.sh` & `.githooks/`** — Automated architectural, copy, theme, and invariant enforcement.
+- **`crates/viz-core`** — Pure Rust simulations, `Timeline<S>`, `SimulationSession<M>`, easing, `GraphScene` / `CellStripScene` primitives, `proptest` invariants, topic catalog, and documentation chapters.
+- **`crates/viz-app`** — Leptos CSR WebAssembly frontend with subpath-safe `AppLink`, `<ErrorBoundary>`, shared `GraphStage` / `CellStrip` / `PlayerController` / `PlaybackDock`, URL-synced state, keyboard shortcuts, and `/docs`.
+- **`static/`** — Web App Manifest, vector icon, and cache-first Service Worker for offline support.
+- **`scripts/` & `.githooks/`** — Architectural guardrails, WASM bundle budget check, topic scaffolder, and Git hooks.
+- **`e2e/`** — Playwright smoke suite running against the production `/viz-learner/` bundle and `404.html` SPA fallback.
 
 ## Commands
 
 ```bash
-make setup-hooks  # Enable local pre-commit and pre-push gates
-make dev          # Local dev server (http://127.0.0.1:8080)
-make dev-lan      # LAN dev server for testing from another device on Wi-Fi
-make check        # fmt + test + clippy (native & wasm32) + arch_check
-make build-pages  # Production GitHub Pages build (/viz-learner/)
+make setup-hooks            # Enable local pre-commit and pre-push gates
+make dev                    # Local dev server (http://127.0.0.1:8080)
+make dev-lan                # LAN dev server for testing from another device on Wi-Fi
+make check                  # fmt + test + clippy (native & wasm32) + arch_check
+make build-pages            # Production GitHub Pages build (/viz-learner/) + bundle budget
+make e2e                    # Playwright E2E smoke tests
+make new-topic slug=my-viz  # Scaffold a new visualizer from the golden template
 ```

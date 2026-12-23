@@ -1,139 +1,479 @@
+use crate::components::cell_strip::CellStrip;
+use crate::components::code_block::{CodeEditorCard, RichText};
+use crate::components::graph_stage::GraphStage;
+use crate::components::icons::{
+    IconArrowLeft, IconArrowRight, IconBook, IconChevronDown, IconCode, IconCompass, IconCpu,
+    IconLayers, IconLightbulb, IconList, IconShield,
+};
 use crate::routes::AppLink;
 use leptos::prelude::*;
 use leptos_router::hooks::use_params_map;
-use viz_core::docs::chapters::CHAPTERS;
-use viz_core::docs::{CalloutKind, chapter_index, find_chapter};
+use viz_core::docs::{CalloutKind, DocChapter, PARTS, StudyPart, chapter_neighbors, find_chapter};
+use viz_core::engine::graph::{GraphEdge, GraphNode, GraphPacket, GraphScene, NodeTone};
+use viz_core::engine::strip::{CellStripScene, CellTone, StripCell, StripPointer};
+
+fn part_icon(part: StudyPart) -> impl IntoView {
+    match part {
+        StudyPart::Foundations => view! { <IconLayers /> }.into_any(),
+        StudyPart::Core => view! { <IconCpu /> }.into_any(),
+        StudyPart::App => view! { <IconBook /> }.into_any(),
+        StudyPart::Engineering => view! { <IconShield /> }.into_any(),
+    }
+}
+
+fn sample_graph_scene() -> GraphScene {
+    GraphScene {
+        width: 600.0,
+        height: 150.0,
+        nodes: vec![
+            GraphNode {
+                id: "core",
+                label: "viz-core".to_string(),
+                sublabel: Some("Pure Rust".to_string()),
+                x: 84.0,
+                y: 78.0,
+                tone: NodeTone::Neutral,
+            },
+            GraphNode {
+                id: "timeline",
+                label: "Timeline".to_string(),
+                sublabel: Some("StepFrame<S>".to_string()),
+                x: 296.0,
+                y: 78.0,
+                tone: NodeTone::Active,
+            },
+            GraphNode {
+                id: "svg",
+                label: "SVG Stage".to_string(),
+                sublabel: Some("Reactive DOM".to_string()),
+                x: 512.0,
+                y: 78.0,
+                tone: NodeTone::Accent,
+            },
+        ],
+        edges: vec![
+            GraphEdge {
+                id: "e1",
+                from: "core",
+                to: "timeline",
+                label: Some("simulate".to_string()),
+                curve_offset: -18.0,
+                active: true,
+            },
+            GraphEdge {
+                id: "e2",
+                from: "timeline",
+                to: "svg",
+                label: Some("interpolate".to_string()),
+                curve_offset: 18.0,
+                active: true,
+            },
+        ],
+        packets: vec![
+            GraphPacket {
+                edge_id: "e1",
+                label: "cmd".to_string(),
+                progress: 0.48,
+                tone: NodeTone::Active,
+            },
+            GraphPacket {
+                edge_id: "e2",
+                label: "t=0.5".to_string(),
+                progress: 0.52,
+                tone: NodeTone::Accent,
+            },
+        ],
+    }
+}
+
+fn sample_strip_scene() -> CellStripScene {
+    CellStripScene {
+        cells: vec![
+            StripCell {
+                index: 0,
+                value: "2".to_string(),
+                tone: CellTone::Sorted,
+            },
+            StripCell {
+                index: 1,
+                value: "5".to_string(),
+                tone: CellTone::Compare,
+            },
+            StripCell {
+                index: 2,
+                value: "8".to_string(),
+                tone: CellTone::Default,
+            },
+            StripCell {
+                index: 3,
+                value: "12".to_string(),
+                tone: CellTone::Pivot,
+            },
+            StripCell {
+                index: 4,
+                value: "16".to_string(),
+                tone: CellTone::Compare,
+            },
+            StripCell {
+                index: 5,
+                value: "23".to_string(),
+                tone: CellTone::Default,
+            },
+        ],
+        pointers: vec![
+            StripPointer {
+                label: "L",
+                index: 1,
+                tone: CellTone::Compare,
+            },
+            StripPointer {
+                label: "mid",
+                index: 3,
+                tone: CellTone::Pivot,
+            },
+            StripPointer {
+                label: "R",
+                index: 4,
+                tone: CellTone::Compare,
+            },
+        ],
+        active_window: Some((1, 4)),
+    }
+}
 
 #[component]
 pub fn DocsPage() -> impl IntoView {
     let params = use_params_map();
 
-    let current_chapter = Memo::new(move |_| {
-        let slug = params.read().get("slug").unwrap_or_default();
-        if slug.is_empty() {
-            CHAPTERS.first()
-        } else {
-            find_chapter(&slug).or_else(|| CHAPTERS.first())
-        }
-    });
+    let requested_slug = Memo::new(move |_| params.read().get("slug").unwrap_or_default());
 
     view! {
-        <div class="docs-layout container">
-            <aside class="docs-sidebar" aria-label="Chapters">
-                <nav class="docs-chapter-list">
-                    {CHAPTERS
-                        .iter()
-                        .map(|ch| {
-                            let href = format!("/docs/{}", ch.slug);
-                            let slug = ch.slug;
-                            let is_active = move || {
-                                current_chapter.get().is_some_and(|curr| curr.slug == slug)
-                            };
-                            view! {
-                                <AppLink
-                                    href=href
-                                    class=move || {
-                                        if is_active() {
-                                            "docs-chapter-link docs-chapter-link-active"
-                                        } else {
-                                            "docs-chapter-link"
-                                        }
-                                    }
-                                >
-                                    <span class="docs-chapter-num">{ch.number}</span>
-                                    <span>{ch.short_title}</span>
-                                </AppLink>
-                            }
-                        })
-                        .collect_view()}
-                </nav>
-            </aside>
+        {move || {
+            let slug = requested_slug.get();
+            if slug.is_empty() {
+                view! { <DocsTocPage /> }.into_any()
+            } else {
+                let chapter = find_chapter(&slug).or_else(|| PARTS.first().and_then(|g| g.chapters.first()));
+                match chapter {
+                    Some(ch) => view! { <ChapterReaderView chapter=ch /> }.into_any(),
+                    None => view! { <DocsTocPage /> }.into_any(),
+                }
+            }
+        }}
+    }
+}
 
-            <article class="docs-article">
-                {move || {
-                    let Some(chapter) = current_chapter.get() else {
-                        return view! { <p>"No chapters available."</p> }.into_any();
-                    };
-                    let idx = chapter_index(chapter.slug).unwrap_or(0);
-                    let prev_ch = idx.checked_sub(1).and_then(|i| CHAPTERS.get(i));
-                    let next_ch = CHAPTERS.get(idx + 1);
+#[component]
+fn DocsTocPage() -> impl IntoView {
+    view! {
+        <div class="toc-page container">
+            <header class="toc-header">
+                <span class="eyebrow">"Study Guide · Table of Contents"</span>
+                <h1 class="toc-title">"Inside Viz Learner"</h1>
+                <p class="toc-subtitle">
+                    "A high-level to low-level walkthrough of the entire Rust, WebAssembly, SVG, and CI/CD codebase—organized into four parts and fourteen chapters."
+                </p>
+            </header>
 
-                    view! {
-                        <header class="docs-header">
-                            <span class="eyebrow">{format!("Chapter {}", chapter.number)}</span>
-                            <h1 class="docs-title">{chapter.title}</h1>
-                            <p class="docs-subtitle">{chapter.subtitle}</p>
-                            <div class="tag-row">
-                                {chapter
-                                    .cs_tags
-                                    .iter()
-                                    .map(|tag| view! { <span class="cs-tag">{*tag}</span> })
-                                    .collect_view()}
-                            </div>
-                        </header>
-
-                        <div class="docs-body">
-                            {chapter
-                                .sections
-                                .iter()
-                                .map(|sec| {
-                                    view! {
-                                        <section class="docs-section">
-                                            <h2>{sec.heading}</h2>
-                                            {sec.paragraphs
-                                                .iter()
-                                                .map(|p| view! { <p>{*p}</p> })
-                                                .collect_view()}
-
-                                            {sec.callout.map(|callout| {
-                                                let callout_class = match callout.kind {
-                                                    CalloutKind::CsConcept => "callout callout-concept",
-                                                    CalloutKind::DesignChoice => "callout callout-design",
-                                                };
-                                                view! {
-                                                    <div class=callout_class>
-                                                        <strong class="callout-title">{callout.title}</strong>
-                                                        <p class="callout-body">{callout.body}</p>
+            <div class="toc-parts">
+                {PARTS
+                    .iter()
+                    .map(|group| {
+                        view! {
+                            <section class="toc-part">
+                                <div class="toc-part-head">
+                                    <div class="toc-part-title-row">
+                                        <span class="toc-part-icon">{part_icon(group.part)}</span>
+                                        <div>
+                                            <span class="eyebrow">{group.part.roman()}</span>
+                                            <h2 class="toc-part-title">{group.part.title()}</h2>
+                                        </div>
+                                    </div>
+                                    <p class="toc-part-summary">{group.part.summary()}</p>
+                                </div>
+                                <div class="toc-grid">
+                                    {group
+                                        .chapters
+                                        .iter()
+                                        .map(|ch| {
+                                            let href = format!("/docs/{}", ch.slug);
+                                            view! {
+                                                <AppLink href=href class="toc-card">
+                                                    <div class="toc-card-top">
+                                                        <span class="toc-ch-num">{format!("Chapter {}", ch.number)}</span>
                                                     </div>
-                                                }
-                                            })}
+                                                    <h3 class="toc-card-title"><RichText text=ch.title /></h3>
+                                                    <p class="toc-card-sub"><RichText text=ch.subtitle /></p>
+                                                    <div class="toc-files">
+                                                        {ch.files
+                                                            .iter()
+                                                            .take(3)
+                                                            .map(|f| view! {
+                                                                <code class="file-chip">
+                                                                    <IconCode />
+                                                                    <span>{*f}</span>
+                                                                </code>
+                                                            })
+                                                            .collect_view()}
+                                                    </div>
+                                                </AppLink>
+                                            }
+                                        })
+                                        .collect_view()}
+                                </div>
+                            </section>
+                        }
+                    })
+                    .collect_view()}
+            </div>
+        </div>
+    }
+}
 
-                                            {sec.snippet.map(|snippet| {
-                                                view! {
-                                                    <figure class="code-card">
-                                                        <figcaption class="code-card-label">{snippet.label}</figcaption>
-                                                        <pre class="code-block"><code>{snippet.code}</code></pre>
-                                                    </figure>
-                                                }
-                                            })}
-                                        </section>
+#[component]
+fn ChapterReaderView(chapter: &'static DocChapter) -> impl IntoView {
+    let (prev_ch, next_ch) = chapter_neighbors(chapter.slug);
+    let is_primitives = chapter.slug == "primitives";
+    let graph_scene = Signal::derive(sample_graph_scene);
+    let strip_scene = Signal::derive(sample_strip_scene);
+
+    let sidebar_nav = move || {
+        PARTS
+            .iter()
+            .map(|group| {
+                view! {
+                    <div class="docs-sidebar-group">
+                        <span class="docs-part-label">
+                            {part_icon(group.part)}
+                            <span>{format!("{} · {}", group.part.roman(), group.part.title())}</span>
+                        </span>
+                        <div class="docs-group-links">
+                            {group
+                                .chapters
+                                .iter()
+                                .map(|ch| {
+                                    let href = format!("/docs/{}", ch.slug);
+                                    let is_active = ch.slug == chapter.slug;
+                                    let cls = if is_active {
+                                        "docs-chapter-link docs-chapter-link-active"
+                                    } else {
+                                        "docs-chapter-link"
+                                    };
+                                    view! {
+                                        <AppLink href=href class=cls>
+                                            <span class="docs-chapter-num">{ch.number}</span>
+                                            <span>{ch.short_title}</span>
+                                        </AppLink>
                                     }
                                 })
                                 .collect_view()}
                         </div>
+                    </div>
+                }
+            })
+            .collect_view()
+    };
 
-                        <nav class="docs-pager" aria-label="Chapter pagination">
-                            {prev_ch.map(|prev| {
-                                let href = format!("/docs/{}", prev.slug);
-                                view! {
-                                    <AppLink href=href class="pager-link">
-                                        <span class="pager-label">"← Previous"</span>
-                                        <span class="pager-title">{format!("{} · {}", prev.number, prev.short_title)}</span>
-                                    </AppLink>
-                                }
-                            })}
-                            {next_ch.map(|next| {
-                                let href = format!("/docs/{}", next.slug);
-                                view! {
-                                    <AppLink href=href class="pager-link pager-link-next">
-                                        <span class="pager-label">"Next →"</span>
-                                        <span class="pager-title">{format!("{} · {}", next.number, next.short_title)}</span>
-                                    </AppLink>
-                                }
-                            })}
+    view! {
+        <div class="docs-layout container">
+            <aside class="docs-sidebar" aria-label="Study Guide Table of Contents">
+                <AppLink href="/docs" class="toc-back-link">
+                    <IconArrowLeft />
+                    <span>"All Chapters"</span>
+                </AppLink>
+                <div class="docs-desktop-nav">
+                    {sidebar_nav()}
+                </div>
+                <details class="docs-mobile-nav">
+                    <summary class="docs-mobile-summary">
+                        <span class="docs-mobile-summary-left">
+                            <IconList />
+                            <span>{format!("{} · {}", chapter.number, chapter.short_title)}</span>
+                        </span>
+                        <IconChevronDown />
+                    </summary>
+                    <div class="docs-mobile-body">
+                        {sidebar_nav()}
+                    </div>
+                </details>
+            </aside>
+
+            <article class="docs-article">
+                <header class="docs-header">
+                    <span class="eyebrow">
+                        {format!("{} · Chapter {}", chapter.part.roman(), chapter.number)}
+                    </span>
+                    <h1 class="docs-title"><RichText text=chapter.title /></h1>
+                    <p class="docs-subtitle"><RichText text=chapter.subtitle /></p>
+
+                    <div class="files-row" aria-label="Source files covered">
+                        {chapter
+                            .files
+                            .iter()
+                            .map(|f| view! {
+                                <code class="file-chip">
+                                    <IconCode />
+                                    <span>{*f}</span>
+                                </code>
+                            })
+                            .collect_view()}
+                    </div>
+
+                    <div class="tag-row">
+                        {chapter
+                            .cs_tags
+                            .iter()
+                            .map(|tag| view! { <span class="cs-tag">{*tag}</span> })
+                            .collect_view()}
+                    </div>
+                </header>
+
+                {(!chapter.rust_concepts.is_empty()).then(|| {
+                    view! {
+                        <section class="concepts-card" aria-label="Rust concepts introduced">
+                            <div class="card-kicker-row">
+                                <IconCode />
+                                <span class="eyebrow">"Rust Concepts in This Chapter"</span>
+                            </div>
+                            <dl class="concepts-grid">
+                                {chapter
+                                    .rust_concepts
+                                    .iter()
+                                    .map(|c| {
+                                        view! {
+                                            <div class="concept-item">
+                                                <dt><code>{c.term}</code></dt>
+                                                <dd><RichText text=c.meaning /></dd>
+                                            </div>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </dl>
+                        </section>
+                    }
+                })}
+
+                {(chapter.sections.len() > 1).then(|| {
+                    view! {
+                        <nav class="section-toc" aria-label="On this page">
+                            <div class="card-kicker-row section-toc-head">
+                                <IconList />
+                                <span class="section-toc-label">"On this page"</span>
+                            </div>
+                            <ul class="section-toc-list">
+                                {chapter
+                                    .sections
+                                    .iter()
+                                    .map(|sec| {
+                                        let anchor = format!("#{}", sec.id);
+                                        view! {
+                                            <li>
+                                                <a href=anchor class="section-toc-link">
+                                                    <RichText text=sec.heading />
+                                                </a>
+                                            </li>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </ul>
                         </nav>
-                    }.into_any()
-                }}
+                    }
+                })}
+
+                <div class="docs-body">
+                    {chapter
+                        .sections
+                        .iter()
+                        .enumerate()
+                        .map(|(sec_idx, sec)| {
+                            let show_graph = is_primitives && sec_idx == 0;
+                            let show_strip = is_primitives && sec_idx == 1;
+                            view! {
+                                <section class="docs-section" id=sec.id>
+                                    <h2><RichText text=sec.heading /></h2>
+                                    {sec.paragraphs
+                                        .iter()
+                                        .map(|p| view! { <p><RichText text=*p /></p> })
+                                        .collect_view()}
+
+                                    {show_graph.then(|| view! {
+                                        <div class="docs-demo">
+                                            <GraphStage
+                                                scene=graph_scene
+                                                aria_label="Architecture packet flow diagram"
+                                            />
+                                        </div>
+                                    })}
+
+                                    {show_strip.then(|| view! {
+                                        <div class="docs-demo">
+                                            <CellStrip
+                                                scene=strip_scene
+                                                aria_label="Indexed cell strip with pointers"
+                                            />
+                                        </div>
+                                    })}
+
+                                    {sec.callout.map(|callout| {
+                                        let (callout_class, icon) = match callout.kind {
+                                            CalloutKind::CsConcept => (
+                                                "callout callout-concept",
+                                                view! { <IconLightbulb /> }.into_any(),
+                                            ),
+                                            CalloutKind::DesignChoice => (
+                                                "callout callout-design",
+                                                view! { <IconCompass /> }.into_any(),
+                                            ),
+                                        };
+                                        view! {
+                                            <div class=callout_class>
+                                                <div class="callout-head">
+                                                    <span class="callout-icon">{icon}</span>
+                                                    <strong class="callout-title"><RichText text=callout.title /></strong>
+                                                </div>
+                                                <p class="callout-body"><RichText text=callout.body /></p>
+                                            </div>
+                                        }
+                                    })}
+
+                                    {sec.snippets
+                                        .iter()
+                                        .map(|snippet| {
+                                            view! { <CodeEditorCard snippet=*snippet /> }
+                                        })
+                                        .collect_view()}
+                                </section>
+                            }
+                        })
+                        .collect_view()}
+                </div>
+
+                <nav class="docs-pager" aria-label="Chapter pagination">
+                    {prev_ch.map(|prev| {
+                        let href = format!("/docs/{}", prev.slug);
+                        view! {
+                            <AppLink href=href class="pager-link">
+                                <span class="pager-label pager-label-row">
+                                    <IconArrowLeft />
+                                    <span>"Previous"</span>
+                                </span>
+                                <span class="pager-title">{format!("{} · {}", prev.number, prev.short_title)}</span>
+                            </AppLink>
+                        }
+                    })}
+                    {next_ch.map(|next| {
+                        let href = format!("/docs/{}", next.slug);
+                        view! {
+                            <AppLink href=href class="pager-link pager-link-next">
+                                <span class="pager-label pager-label-row pager-label-right">
+                                    <span>"Next"</span>
+                                    <IconArrowRight />
+                                </span>
+                                <span class="pager-title">{format!("{} · {}", next.number, next.short_title)}</span>
+                            </AppLink>
+                        }
+                    })}
+                </nav>
             </article>
         </div>
     }

@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -30,10 +30,13 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
 
-      - name: Install Trunk
-        uses: jetli/trunk-action@v0.5.1
-        with:
-          version: "v0.22.3"
+      - name: Install Trunk binary (SHA-256 verified)
+        run: |
+          curl -fsSL https://github.com/trunk-rs/trunk/releases/download/v0.22.3/trunk-x86_64-unknown-linux-gnu.tar.gz -o trunk.tar.gz
+          echo "755255661b7742c87dcf7f966d71c5b0b36cc45ab937305f3a5d297c46f5e797  trunk.tar.gz" | sha256sum -c -
+          tar -xzf trunk.tar.gz -C /usr/local/bin
+          rm -f trunk.tar.gz
+          trunk --version
 
       - name: Run quality & invariant gates
         run: |
@@ -43,17 +46,34 @@ jobs:
           cargo clippy -p viz-app --target wasm32-unknown-unknown -- -D warnings
           ./scripts/arch_check.sh
 
-      - name: Build WASM bundle for GitHub Pages
+      - name: Audit Cargo dependencies
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build WASM bundle for GitHub Pages and check budget
         run: |
           VIZ_BASE_PATH=/viz-learner trunk build --release --public-url /viz-learner/
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
+          ./scripts/check_bundle_size.sh
+
+      - name: Setup Node.js for Playwright E2E
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Run Playwright E2E smoke tests
+        run: |
+          npm --prefix e2e ci --no-audit --no-fund
+          npx --prefix e2e playwright install --with-deps chromium
+          npm --prefix e2e test
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: "dist"
 
@@ -66,4 +86,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

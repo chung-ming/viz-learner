@@ -126,14 +126,43 @@ impl PlayerController {
             }
         });
 
-        Self {
+        let controller = Self {
             step_index,
             sub_progress,
             is_playing,
             speed_idx,
             total_steps,
             reduced_motion,
-        }
+        };
+
+        let handle =
+            window_event_listener(leptos::ev::keydown, move |ev: web_sys::KeyboardEvent| {
+                if ev.meta_key() || ev.ctrl_key() || ev.alt_key() {
+                    return;
+                }
+                if is_editable_target(ev.target()) {
+                    return;
+                }
+                match ev.code().as_str() {
+                    "Space" => {
+                        ev.prevent_default();
+                        controller.toggle_play();
+                    }
+                    "ArrowLeft" => {
+                        controller.step_back();
+                    }
+                    "ArrowRight" => {
+                        controller.step_forward();
+                    }
+                    "KeyR" => {
+                        controller.reset();
+                    }
+                    _ => {}
+                }
+            });
+        on_cleanup(move || handle.remove());
+
+        controller
     }
 
     #[must_use]
@@ -226,4 +255,18 @@ fn detect_reduced_motion() -> bool {
         .ok()
         .flatten()
         .is_some_and(|query| query.matches())
+}
+
+fn is_editable_target(target: Option<web_sys::EventTarget>) -> bool {
+    let Some(target) = target else {
+        return false;
+    };
+    if target.dyn_ref::<web_sys::HtmlInputElement>().is_some()
+        || target.dyn_ref::<web_sys::HtmlTextAreaElement>().is_some()
+    {
+        return true;
+    }
+    target
+        .dyn_ref::<web_sys::Element>()
+        .is_some_and(|el| el.tag_name().eq_ignore_ascii_case("select"))
 }

@@ -1,5 +1,8 @@
 /target
 /dist
+/e2e/node_modules
+/e2e/test-results
+/e2e/playwright-report
 .DS_Store
 *.swp
 *.swo

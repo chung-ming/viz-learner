@@ -41,6 +41,29 @@ impl SortAlgorithm {
     }
 
     #[must_use]
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Bubble => "bubble",
+            Self::Insertion => "insertion",
+            Self::Selection => "selection",
+            Self::Merge => "merge",
+            Self::Quick => "quick",
+        }
+    }
+
+    #[must_use]
+    pub fn from_slug(slug: &str) -> Option<Self> {
+        match slug {
+            "bubble" => Some(Self::Bubble),
+            "insertion" => Some(Self::Insertion),
+            "selection" => Some(Self::Selection),
+            "merge" => Some(Self::Merge),
+            "quick" => Some(Self::Quick),
+            _ => None,
+        }
+    }
+
+    #[must_use]
     pub const fn time_average(self) -> &'static str {
         match self {
             Self::Bubble | Self::Insertion | Self::Selection => "O(n²)",
@@ -161,6 +184,27 @@ impl DatasetPreset {
             Self::NearlySorted => "Nearly Sorted",
             Self::Reversed => "Reversed",
             Self::FewUnique => "Few Unique",
+        }
+    }
+
+    #[must_use]
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Random => "random",
+            Self::NearlySorted => "nearly-sorted",
+            Self::Reversed => "reversed",
+            Self::FewUnique => "few-unique",
+        }
+    }
+
+    #[must_use]
+    pub fn from_slug(slug: &str) -> Option<Self> {
+        match slug {
+            "random" => Some(Self::Random),
+            "nearly-sorted" => Some(Self::NearlySorted),
+            "reversed" => Some(Self::Reversed),
+            "few-unique" => Some(Self::FewUnique),
+            _ => None,
         }
     }
 
@@ -804,6 +848,13 @@ mod tests {
             "{:?} produced an empty timeline",
             algorithm
         );
+        assert!(
+            timeline.len() <= 2_500,
+            "{:?} exceeded frame budget ({} > 2500) for n={}",
+            algorithm,
+            timeline.len(),
+            input.len()
+        );
 
         let n = input.len();
         let code_len = algorithm.pseudocode().len();
@@ -898,6 +949,18 @@ mod tests {
                 algorithm
             );
         }
+    }
+
+    #[test]
+    fn algorithm_and_preset_slugs_round_trip() {
+        for &algo in SortAlgorithm::ALL {
+            assert_eq!(SortAlgorithm::from_slug(algo.slug()), Some(algo));
+        }
+        assert_eq!(SortAlgorithm::from_slug("unknown"), None);
+        for &preset in DatasetPreset::ALL {
+            assert_eq!(DatasetPreset::from_slug(preset.slug()), Some(preset));
+        }
+        assert_eq!(DatasetPreset::from_slug("unknown"), None);
     }
 
     #[test]

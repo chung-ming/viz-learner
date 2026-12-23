@@ -17,12 +17,30 @@ pub fn App() -> impl IntoView {
             <div class="app-shell">
                 <Navbar />
                 <main class="app-main">
-                    <Routes fallback=NotFoundPage>
-                        <Route path=path!("/") view=HomePage />
-                        <Route path=path!("/topics/sorting") view=SortingStudioPage />
-                        <Route path=path!("/docs") view=DocsPage />
-                        <Route path=path!("/docs/:slug") view=DocsPage />
-                    </Routes>
+                    <ErrorBoundary fallback=|errors| {
+                        let summary = move || {
+                            errors
+                                .get()
+                                .into_iter()
+                                .map(|(_, err)| err.to_string())
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        };
+                        view! {
+                            <section class="empty-state container" role="alert">
+                                <h1>"Something went wrong"</h1>
+                                <p class="lead">{summary}</p>
+                                <AppLink href="/" class="btn btn-primary">"Topics"</AppLink>
+                            </section>
+                        }
+                    }>
+                        <Routes fallback=NotFoundPage>
+                            <Route path=path!("/") view=HomePage />
+                            <Route path=path!("/topics/sorting") view=SortingStudioPage />
+                            <Route path=path!("/docs") view=DocsPage />
+                            <Route path=path!("/docs/:slug") view=DocsPage />
+                        </Routes>
+                    </ErrorBoundary>
                 </main>
             </div>
         </Router>

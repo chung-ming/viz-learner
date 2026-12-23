@@ -37,6 +37,7 @@ pub fn PlaybackDock(player: PlayerController) -> impl IntoView {
                         type="button"
                         class="dock-btn"
                         aria-label="Reset to start"
+                        aria-keyshortcuts="r"
                         on:click=move |_| player.reset()
                     >
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -49,6 +50,7 @@ pub fn PlaybackDock(player: PlayerController) -> impl IntoView {
                         type="button"
                         class="dock-btn"
                         aria-label="Previous step"
+                        aria-keyshortcuts="ArrowLeft"
                         disabled=move || player.step_index.get() == 0
                         on:click=move |_| player.step_back()
                     >
@@ -62,6 +64,7 @@ pub fn PlaybackDock(player: PlayerController) -> impl IntoView {
                         type="button"
                         class="dock-btn dock-btn-primary"
                         aria-label=move || if player.is_playing.get() { "Pause" } else { "Play" }
+                        aria-keyshortcuts="Space"
                         on:click=move |_| player.toggle_play()
                     >
                         {move || {
@@ -86,6 +89,7 @@ pub fn PlaybackDock(player: PlayerController) -> impl IntoView {
                         type="button"
                         class="dock-btn"
                         aria-label="Next step"
+                        aria-keyshortcuts="ArrowRight"
                         disabled={move || player.step_index.get() >= player.max_index()}
                         on:click=move |_| player.step_forward()
                     >

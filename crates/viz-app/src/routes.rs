@@ -8,6 +8,10 @@ pub const BASE_PATH: &str = match option_env!("VIZ_BASE_PATH") {
 };
 
 /// Resolves an application-internal path against a router base path.
+///
+/// `leptos_router`'s `<A>` leaves root-relative paths (starting with `/`)
+/// unprefixed, bypassing `<Router base="/viz-learner">` on subpath hosts.
+/// Routing all links through `AppLink` keeps navigation consistent everywhere.
 #[must_use]
 pub fn resolve_app_href(base: &str, path: &str) -> String {
     let base_clean = base.trim_end_matches('/');
