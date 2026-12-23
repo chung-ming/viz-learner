@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+echo "Running pre-push verification gate (make check && make build-pages)..."
+make check
+make build-pages

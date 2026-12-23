@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f8f9fa" id="theme-color-meta" />
+    <meta name="description" content="Viz Learner — Interactive computer science visualizations." />
+    <title>Viz Learner</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("viz-learner-theme");
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var theme = saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          var meta = document.getElementById("theme-color-meta");
+          if (meta) {
+            meta.setAttribute("content", theme === "dark" ? "#0b0e14" : "#f8f9fa");
+          }
+        } catch (_) {}
+      })();
+    </script>
+    <link data-trunk rel="css" href="styles/main.css" />
+    <link data-trunk rel="rust" href="crates/viz-app/Cargo.toml" data-wasm-opt="z" />
+  </head>
+  <body>
+    <noscript>Enable WebAssembly and JavaScript to run interactive visualizations.</noscript>
+  </body>
+</html>

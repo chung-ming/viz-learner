@@ -1,0 +1,40 @@
+.PHONY: dev dev-lan check build build-pages fmt test lint arch-check setup-hooks
+
+setup-hooks:
+	git config core.hooksPath .githooks
+	chmod +x .githooks/pre-commit .githooks/pre-push scripts/arch_check.sh
+
+dev:
+	trunk serve --open
+
+dev-lan:
+	@echo "LAN URL: http://$$(ipconfig getifaddr en0 2>/dev/null || echo 'YOUR-LOCAL-IP'):8080"
+	trunk serve --address 0.0.0.0 --port 8080
+
+fmt:
+	cargo fmt --all
+
+test:
+	cargo test --workspace
+
+lint:
+	cargo clippy --workspace --all-targets -- -D warnings
+	cargo clippy -p viz-app --target wasm32-unknown-unknown -- -D warnings
+
+arch-check:
+	./scripts/arch_check.sh
+
+check:
+	cargo fmt --all -- --check
+	cargo test --workspace
+	cargo clippy --workspace --all-targets -- -D warnings
+	cargo clippy -p viz-app --target wasm32-unknown-unknown -- -D warnings
+	./scripts/arch_check.sh
+
+build:
+	trunk build --release
+
+build-pages:
+	VIZ_BASE_PATH=/viz-learner trunk build --release --public-url /viz-learner/
+	cp dist/index.html dist/404.html
+	touch dist/.nojekyll
