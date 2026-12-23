@@ -1,4 +1,13 @@
+pub mod backtracking;
+pub mod binary_search;
+pub mod dynamic_programming;
+pub mod graphs;
+pub mod heaps;
+pub mod intervals;
+pub mod linked_lists;
+pub mod monotonic_stack;
 pub mod sorting;
+pub mod two_pointers;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TopicCategory {
@@ -73,9 +82,73 @@ pub const TOPICS: &[TopicMeta] = &[
         slug: "two-pointers",
         title: "Two Pointers & Sliding Window",
         category: TopicCategory::LeetCode,
-        summary: "Window expansion, contraction, and pointer invariants.",
-        status: TopicStatus::Planned,
+        summary: "Fixed and variable windows, opposite-end pointers, frequency maps, and fast/slow scans.",
+        status: TopicStatus::Live,
         route: "/topics/two-pointers",
+    },
+    TopicMeta {
+        slug: "graphs-trees",
+        title: "Graphs & Trees",
+        category: TopicCategory::Dsa,
+        summary: "BFS, DFS, topological sort, Dijkstra, LCA backtracking, and Union-Find frontier views.",
+        status: TopicStatus::Live,
+        route: "/topics/graphs-trees",
+    },
+    TopicMeta {
+        slug: "dynamic-programming",
+        title: "Dynamic Programming",
+        category: TopicCategory::Dsa,
+        summary: "1D and 2D DP tables for Coin Change, LIS, LCS, Edit Distance, Partition, and Knapsack.",
+        status: TopicStatus::Live,
+        route: "/topics/dynamic-programming",
+    },
+    TopicMeta {
+        slug: "binary-search",
+        title: "Binary Search",
+        category: TopicCategory::Dsa,
+        summary: "Classic search, lower bound, rotated arrays, and binary search on the answer.",
+        status: TopicStatus::Live,
+        route: "/topics/binary-search",
+    },
+    TopicMeta {
+        slug: "heaps",
+        title: "Heaps & Priority Queues",
+        category: TopicCategory::Dsa,
+        summary: "Min-heap push/pop duality, Top-K selection, and merging k sorted lists.",
+        status: TopicStatus::Live,
+        route: "/topics/heaps",
+    },
+    TopicMeta {
+        slug: "monotonic-stack",
+        title: "Monotonic Stack",
+        category: TopicCategory::LeetCode,
+        summary: "Daily Temperatures and Largest Rectangle in Histogram in linear time.",
+        status: TopicStatus::Live,
+        route: "/topics/monotonic-stack",
+    },
+    TopicMeta {
+        slug: "backtracking",
+        title: "Backtracking",
+        category: TopicCategory::LeetCode,
+        summary: "Decision-tree search with choose, recurse, undo, and pruning.",
+        status: TopicStatus::Live,
+        route: "/topics/backtracking",
+    },
+    TopicMeta {
+        slug: "intervals",
+        title: "Intervals & Greedy",
+        category: TopicCategory::LeetCode,
+        summary: "Merge Intervals, Meeting Rooms II sweep-line, and Jump Game.",
+        status: TopicStatus::Live,
+        route: "/topics/intervals",
+    },
+    TopicMeta {
+        slug: "linked-lists",
+        title: "Linked Lists & LRU Cache",
+        category: TopicCategory::Dsa,
+        summary: "In-place reversal, Floyd's cycle detection, and O(1) LRU eviction.",
+        status: TopicStatus::Live,
+        route: "/topics/linked-lists",
     },
     TopicMeta {
         slug: "encryption",

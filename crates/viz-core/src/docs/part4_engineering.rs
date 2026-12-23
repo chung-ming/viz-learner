@@ -7,7 +7,7 @@ pub const CHAPTERS: &[DocChapter] = &[
     DocChapter {
         part: StudyPart::Engineering,
         slug: "styling-pwa",
-        number: "12",
+        number: "21",
         short_title: "Tokens & PWA",
         title: "Ayu Design Tokens, Responsive CSS & Offline PWA",
         subtitle: "Zero-framework CSS architecture, Grid overflow rules, content-addressed caching, and subpath-safe Service Worker registration.",
@@ -93,7 +93,7 @@ pub const CHAPTERS: &[DocChapter] = &[
     DocChapter {
         part: StudyPart::Engineering,
         slug: "guardrails-e2e",
-        number: "13",
+        number: "22",
         short_title: "Guardrails & E2E",
         title: "Mechanical Guardrails, Playwright E2E & Scaffolding",
         subtitle: "Encoding architectural rules, copy standards, bundle budgets, and real browser smoke tests as executable gates.",
@@ -155,7 +155,7 @@ pub const CHAPTERS: &[DocChapter] = &[
     DocChapter {
         part: StudyPart::Engineering,
         slug: "ci-cd",
-        number: "14",
+        number: "23",
         short_title: "CI/CD & Deploy",
         title: "GitHub Actions, Supply Chain & Deployment",
         subtitle: "How every commit moves from local Git hooks through automated security, invariant, and E2E gates to GitHub Pages.",

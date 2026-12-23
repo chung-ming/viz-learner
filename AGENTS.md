@@ -7,7 +7,7 @@ Run `make new-topic slug=<kebab-slug>` and follow the golden template (`sorting`
 - Pure simulation + `Timeline<S>` (or `SimulationSession<M>`) + `proptest!` invariants in `crates/viz-core/src/topics/<slug>.rs`
 - Reuse `GraphStage`, `CellStrip`, `PlayerController`, and `PlaybackDock`
 - Use `crate::routes::AppLink` for internal navigation (never direct `leptos_router::components::A`)
-- Register metadata in `crates/viz-core/src/topics/mod.rs`, route in `crates/viz-app/src/app.rs`, and document in `crates/viz-core/src/docs/chapters.rs`
+- Register metadata in `crates/viz-core/src/topics/mod.rs`, route in `crates/viz-app/src/app.rs`, and document in `crates/viz-core/src/docs/part2_core.rs` (plus live links in `crates/viz-core/src/docs/mod.rs`)
 
 ## UI & Copy Rules
 - Use Ayu Light and Ayu Dark CSS tokens from `styles/main.css`.

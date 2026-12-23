@@ -1,0 +1,5 @@
+# Exclude static Study Guide prose modules from mutation testing so runs focus
+# on algorithms, parsers, lexer, and engine primitives in viz-core.
+exclude_globs = [
+  "crates/viz-core/src/docs/part*.rs",
+]

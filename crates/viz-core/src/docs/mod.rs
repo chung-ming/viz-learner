@@ -168,12 +168,120 @@ const SORTING_UI_LIVE_LINKS: &[LiveLink] = &[LiveLink {
     href: "/topics/sorting?algo=bubble&algo2=quick&race=1&preset=random&n=12",
 }];
 
+const TWO_POINTERS_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Minimum Window Substring",
+        href: "/topics/two-pointers?algo=min-window",
+    },
+    LiveLink {
+        label: "Trapping Rain Water",
+        href: "/topics/two-pointers?algo=trap-rain",
+    },
+];
+
+const GRAPHS_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Dijkstra Network Delay",
+        href: "/topics/graphs-trees?algo=network-delay",
+    },
+    LiveLink {
+        label: "Union-Find Cycle",
+        href: "/topics/graphs-trees?algo=union-find",
+    },
+];
+
+const DP_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Knapsack Table",
+        href: "/topics/dynamic-programming?algo=knapsack",
+    },
+    LiveLink {
+        label: "Memoized Coin Change",
+        href: "/topics/dynamic-programming?algo=coin-change-top-down",
+    },
+];
+
+const BINARY_SEARCH_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Lower Bound",
+        href: "/topics/binary-search?algo=lower-bound",
+    },
+    LiveLink {
+        label: "Search on the Answer",
+        href: "/topics/binary-search?algo=answer-space",
+    },
+];
+
+const HEAPS_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Top-K Largest",
+        href: "/topics/heaps?algo=top-k",
+    },
+    LiveLink {
+        label: "Merge k Sorted Lists",
+        href: "/topics/heaps?algo=merge-k",
+    },
+];
+
+const MONOTONIC_STACK_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Daily Temperatures",
+        href: "/topics/monotonic-stack?algo=daily-temps",
+    },
+    LiveLink {
+        label: "Largest Rectangle",
+        href: "/topics/monotonic-stack?algo=histogram",
+    },
+];
+
+const BACKTRACKING_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Subsets",
+        href: "/topics/backtracking?algo=subsets",
+    },
+    LiveLink {
+        label: "Combination Sum",
+        href: "/topics/backtracking?algo=combination-sum",
+    },
+];
+
+const INTERVALS_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Merge Intervals",
+        href: "/topics/intervals?algo=merge",
+    },
+    LiveLink {
+        label: "Meeting Rooms II",
+        href: "/topics/intervals?algo=meeting-rooms",
+    },
+];
+
+const LINKED_LISTS_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Floyd's Cycle Detection",
+        href: "/topics/linked-lists?algo=cycle",
+    },
+    LiveLink {
+        label: "LRU Cache",
+        href: "/topics/linked-lists?algo=lru",
+    },
+];
+
 #[must_use]
 pub fn chapter_live_links(slug: &str) -> &'static [LiveLink] {
     match slug {
         "sorting-algorithms" => SORTING_LIVE_LINKS,
         "routing-errors" => ROUTING_LIVE_LINKS,
         "sorting-ui" => SORTING_UI_LIVE_LINKS,
+        "two-pointers-window" => TWO_POINTERS_LIVE_LINKS,
+        "graphs-trees-traversal" => GRAPHS_LIVE_LINKS,
+        "dynamic-programming-tables" => DP_LIVE_LINKS,
+        "binary-search-answer" => BINARY_SEARCH_LIVE_LINKS,
+        "heaps-priority-queues" => HEAPS_LIVE_LINKS,
+        "monotonic-stack-patterns" => MONOTONIC_STACK_LIVE_LINKS,
+        "backtracking-trees" => BACKTRACKING_LIVE_LINKS,
+        "intervals-greedy" => INTERVALS_LIVE_LINKS,
+        "linked-lists-lru" => LINKED_LISTS_LIVE_LINKS,
         _ => &[],
     }
 }
@@ -239,7 +347,18 @@ pub fn chapter_neighbors(slug: &str) -> (Option<&'static DocChapter>, Option<&'s
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
     use std::collections::HashSet;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(64))]
+        #[test]
+        fn proptest_chapter_search_never_panics(query in ".*") {
+            for chapter in all_chapters() {
+                let _ = chapter_matches_query(chapter, &query);
+            }
+        }
+    }
 
     #[test]
     fn chapter_search_matches_titles_files_and_concepts() {
@@ -249,14 +368,14 @@ mod tests {
                 .iter()
                 .filter(|ch| chapter_matches_query(ch, ""))
                 .count(),
-            14
+            23
         );
         assert_eq!(
             chapters
                 .iter()
                 .filter(|ch| chapter_matches_query(ch, "   "))
                 .count(),
-            14
+            23
         );
         for query in ["Rc", "proptest", "CSP", "player.rs"] {
             assert!(
@@ -286,12 +405,21 @@ mod tests {
         assert!(!chapter_live_links("sorting-algorithms").is_empty());
         assert!(!chapter_live_links("routing-errors").is_empty());
         assert!(!chapter_live_links("sorting-ui").is_empty());
+        assert!(!chapter_live_links("two-pointers-window").is_empty());
+        assert!(!chapter_live_links("graphs-trees-traversal").is_empty());
+        assert!(!chapter_live_links("dynamic-programming-tables").is_empty());
+        assert!(!chapter_live_links("binary-search-answer").is_empty());
+        assert!(!chapter_live_links("heaps-priority-queues").is_empty());
+        assert!(!chapter_live_links("monotonic-stack-patterns").is_empty());
+        assert!(!chapter_live_links("backtracking-trees").is_empty());
+        assert!(!chapter_live_links("intervals-greedy").is_empty());
+        assert!(!chapter_live_links("linked-lists-lru").is_empty());
     }
 
     #[test]
     fn study_guide_chapters_are_well_formed() {
         let chapters = all_chapters();
-        assert_eq!(chapters.len(), 14);
+        assert_eq!(chapters.len(), 23);
         let mut slugs = HashSet::new();
 
         for (idx, chapter) in chapters.iter().enumerate() {

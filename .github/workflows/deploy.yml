@@ -47,6 +47,12 @@ jobs:
           cargo clippy -p viz-app --target wasm32-unknown-unknown -- -D warnings
           ./scripts/arch_check.sh
 
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Run viz-core coverage gate
+        run: cargo llvm-cov -p viz-core --fail-under-lines 85 --ignore-filename-regex 'docs/part[1-4]'
+
       - name: Audit Cargo dependencies
         uses: rustsec/audit-check@v2
         with:

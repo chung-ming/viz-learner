@@ -9,8 +9,8 @@ use crate::routes::AppLink;
 use leptos::prelude::*;
 use leptos_router::hooks::use_params_map;
 use viz_core::docs::{
-    CalloutKind, DocChapter, PARTS, StudyPart, chapter_live_links, chapter_matches_query,
-    chapter_neighbors, find_chapter,
+    CalloutKind, DocChapter, PARTS, StudyPart, all_chapters, chapter_live_links,
+    chapter_matches_query, chapter_neighbors, find_chapter,
 };
 use viz_core::engine::graph::{GraphEdge, GraphNode, GraphPacket, GraphScene, NodeTone};
 use viz_core::engine::strip::{CellStripScene, CellTone, StripCell, StripPointer};
@@ -199,7 +199,11 @@ fn DocsTocPage() -> impl IntoView {
                 <span class="eyebrow">"Study Guide · Table of Contents"</span>
                 <h1 class="toc-title">"Inside Viz Learner"</h1>
                 <p class="toc-subtitle">
-                    "A high-level to low-level walkthrough of the entire Rust, WebAssembly, SVG, and CI/CD codebase—organized into four parts and fourteen chapters."
+                    {format!(
+                        "A high-level to low-level walkthrough of the entire Rust, WebAssembly, SVG, and CI/CD codebase—organized into {} parts and {} chapters.",
+                        PARTS.len(),
+                        all_chapters().len()
+                    )}
                 </p>
 
                 <div class="docs-search-wrap">

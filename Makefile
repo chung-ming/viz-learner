@@ -1,4 +1,4 @@
-.PHONY: dev dev-lan check build build-pages e2e new-topic fmt test lint arch-check setup-hooks
+.PHONY: dev dev-lan check build build-pages e2e new-topic fmt test lint arch-check setup-hooks mutants coverage
 
 setup-hooks:
 	git config core.hooksPath .githooks
@@ -45,3 +45,9 @@ e2e:
 
 new-topic:
 	./scripts/new_topic.sh $(slug)
+
+mutants:
+	cargo mutants -p viz-core --timeout 60
+
+coverage:
+	cargo llvm-cov -p viz-core --fail-under-lines 85 --ignore-filename-regex 'docs/part[1-4]'

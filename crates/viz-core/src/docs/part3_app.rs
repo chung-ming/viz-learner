@@ -7,7 +7,7 @@ pub const CHAPTERS: &[DocChapter] = &[
     DocChapter {
         part: StudyPart::App,
         slug: "routing-errors",
-        number: "08",
+        number: "17",
         short_title: "Routing & Boot",
         title: "Entry Point, Subpath Routing & `<ErrorBoundary>`",
         subtitle: "How `viz-app` mounts into the browser, resolves repository subpaths safely, and isolates unexpected route errors.",
@@ -103,7 +103,7 @@ pub const CHAPTERS: &[DocChapter] = &[
     DocChapter {
         part: StudyPart::App,
         slug: "reactivity",
-        number: "09",
+        number: "18",
         short_title: "Reactivity",
         title: "Fine-Grained Reactive DAGs, Signals & Context",
         subtitle: "How Leptos updates exact DOM attributes without Virtual DOM diffing, using HomePage, Navbar, and DocsPage as examples.",
@@ -168,7 +168,7 @@ pub const CHAPTERS: &[DocChapter] = &[
     DocChapter {
         part: StudyPart::App,
         slug: "browser-ffi",
-        number: "10",
+        number: "19",
         short_title: "Browser FFI",
         title: "Ownership, `Rc<RefCell>`, `Arc<AtomicI32>` & `web-sys`",
         subtitle: "The most interesting Rust concepts in the frontend: driving 60fps `requestAnimationFrame` loops, `Send + Sync` cleanup hooks, keyboard events, and `localStorage`.",
@@ -263,7 +263,7 @@ pub const CHAPTERS: &[DocChapter] = &[
     DocChapter {
         part: StudyPart::App,
         slug: "sorting-ui",
-        number: "11",
+        number: "20",
         short_title: "Sorting UI",
         title: "Interactive Sorting Studio, URL Sync & Playback Dock",
         subtitle: "Connecting pure-Rust sorting timelines to URL query parameters, Retina SVG bars, and accessible playback controls.",

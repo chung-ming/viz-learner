@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 const BASE = "http://127.0.0.1:4173/viz-learner";
 
@@ -58,12 +59,12 @@ test.describe("Viz Learner smoke suite", () => {
     await page.getByRole("link", { name: "Docs" }).click();
     await expect(page).toHaveURL(/\/viz-learner\/docs/);
     await expect(page.getByRole("heading", { name: "Inside Viz Learner" })).toBeVisible();
-    await expect(page.locator(".toc-card")).toHaveCount(14);
+    await expect(page.locator(".toc-card")).toHaveCount(23);
     await page.getByLabel("Search study guide").fill("proptest");
-    await expect(page.locator(".toc-card")).not.toHaveCount(14);
+    await expect(page.locator(".toc-card")).not.toHaveCount(23);
     await expect.poll(() => page.locator(".toc-card").count()).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Clear" }).click();
-    await expect(page.locator(".toc-card")).toHaveCount(14);
+    await expect(page.locator(".toc-card")).toHaveCount(23);
 
     // Deep link from Sorting Algorithms chapter opens URL-synced state
     await page.locator('a[href$="/docs/sorting-algorithms"]').click();
@@ -148,6 +149,76 @@ test.describe("Viz Learner smoke suite", () => {
       }),
     );
     expect(sortedStages).toEqual([true, true]);
+  });
+
+  test("a11y, mobile overflow, and CLS across live topics in both themes", async ({
+    page,
+  }) => {
+    const routes = [
+      "/",
+      "/topics/sorting",
+      "/topics/two-pointers",
+      "/topics/graphs-trees",
+      "/topics/dynamic-programming",
+      "/topics/binary-search",
+      "/topics/heaps",
+      "/topics/monotonic-stack",
+      "/topics/backtracking",
+      "/topics/intervals",
+      "/topics/linked-lists",
+      "/docs",
+    ];
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((t) => {
+        window.localStorage.setItem("viz-learner-theme", t);
+      }, theme);
+
+      for (const route of routes) {
+        await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+        const metrics = await page.evaluate(async () => {
+          const overflow =
+            document.documentElement.scrollWidth > window.innerWidth;
+          let cls = 0;
+          if (typeof PerformanceObserver === "function") {
+            const entries = performance.getEntriesByType("layout-shift");
+            for (const entry of entries) {
+              if (!entry.hadRecentInput) cls += entry.value;
+            }
+          }
+          return { overflow, cls };
+        });
+
+        expect(metrics.overflow, `overflow on ${route} (${theme})`).toBe(false);
+        expect(metrics.cls, `CLS on ${route} (${theme})`).toBeLessThanOrEqual(
+          0.05,
+        );
+
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa"])
+          .analyze();
+        const severe = results.violations.filter(
+          (v) => v.impact === "critical" || v.impact === "serious",
+        );
+        expect(
+          severe.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`),
+          `axe violations on ${route} (${theme})`,
+        ).toEqual([]);
+
+        if (theme === "light" && route.startsWith("/topics/")) {
+          await page.getByRole("button", { name: "Next step" }).click();
+          await expect(
+            page.locator(".step-counter"),
+            `step advance on ${route}`,
+          ).toContainText("Step 2 /");
+        }
+      }
+    }
   });
 
   test("desktop layout and keyboard shortcuts", async ({ page }) => {

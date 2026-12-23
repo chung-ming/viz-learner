@@ -77,6 +77,18 @@ pub fn parse_inline_spans(input: &str) -> Vec<InlineSpan<'_>> {
 mod tests {
     use super::*;
     use crate::docs::all_chapters;
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(64))]
+        #[test]
+        fn proptest_parse_inline_spans_never_panics(input in ".*") {
+            let spans = parse_inline_spans(&input);
+            if !input.is_empty() {
+                prop_assert!(!spans.is_empty());
+            }
+        }
+    }
 
     #[test]
     fn parses_inline_code_and_strong_spans() {

@@ -1066,5 +1066,28 @@ mod tests {
                 assert_timeline_invariants(algo, &values);
             }
         }
+
+        #[test]
+        fn proptest_parse_custom_values_never_panics_and_respects_bounds(raw in ".*") {
+            if let Ok(values) = parse_custom_values(&raw) {
+                prop_assert!((2..=18).contains(&values.len()));
+                prop_assert!(values.iter().all(|v| (1..=999).contains(v)));
+            }
+        }
+    }
+
+    #[test]
+    fn sorting_timeline_max_size_completes_quickly() {
+        let start = std::time::Instant::now();
+        let data = DatasetPreset::Reversed.generate(18, 42);
+        for &algo in SortAlgorithm::ALL {
+            let tl = build_sort_timeline(algo, &data);
+            assert!(!tl.is_empty());
+        }
+        assert!(
+            start.elapsed() < std::time::Duration::from_millis(500),
+            "sorting timelines for n=18 took too long: {:?}",
+            start.elapsed()
+        );
     }
 }

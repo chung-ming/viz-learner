@@ -19,7 +19,9 @@ make setup-hooks            # Enable local pre-commit and pre-push gates
 make dev                    # Local dev server (http://127.0.0.1:8080)
 make dev-lan                # LAN dev server for testing from another device on Wi-Fi
 make check                  # fmt + test + clippy (native & wasm32) + arch_check
+make coverage               # cargo-llvm-cov line coverage gate on viz-core (>= 85%)
+make mutants                # cargo-mutants mutation testing on viz-core
 make build-pages            # Production GitHub Pages build (/viz-learner/) + bundle budget
-make e2e                    # Playwright E2E smoke tests
+make e2e                    # Playwright E2E smoke tests + axe a11y + CLS audit
 make new-topic slug=my-viz  # Scaffold a new visualizer from the golden template
 ```

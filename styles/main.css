@@ -10,16 +10,17 @@
   --border-subtle: #e5e7eb;
   --border-strong: #cfd4dc;
 
-  --text-primary: #5c6166;
+  --text-primary: #4a4f55;
   --text-heading: #2e3338;
-  --text-secondary: #6c737c;
-  --text-muted: #8a9199;
+  --text-secondary: #4e555e;
+  --text-muted: #5c636c;
 
-  --accent: #fa8d3e;
-  --accent-hover: #e67a2b;
-  --accent-soft: rgba(250, 141, 62, 0.13);
+  --accent: #b8520a;
+  --accent-hover: #9f4607;
+  --accent-soft: rgba(184, 82, 10, 0.11);
   --accent-contrast: #ffffff;
-  --link: #399ee6;
+  --link: #0f65a3;
+  --status-live: #4d7300;
 
   --bar-default: #ced4dc;
   --bar-compare: #f2ae49;
@@ -71,13 +72,14 @@
   --text-primary: #bfbdb6;
   --text-heading: #e6e4dd;
   --text-secondary: #98a0ac;
-  --text-muted: #6c7680;
+  --text-muted: #8b949e;
 
   --accent: #ffb454;
   --accent-hover: #ffc57a;
   --accent-soft: rgba(255, 180, 84, 0.14);
   --accent-contrast: #0b0e14;
   --link: #59c2ff;
+  --status-live: #aad94c;
 
   --bar-default: #394254;
   --bar-compare: #ffb454;
@@ -392,7 +394,7 @@ summary:focus-visible {
 
 .badge-live {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--status-live);
 }
 
 .badge-planned {
@@ -413,7 +415,7 @@ summary:focus-visible {
   border-radius: 5px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
-  color: var(--syn-ty);
+  color: var(--link);
   word-break: break-word;
 }
 
@@ -589,7 +591,7 @@ summary:focus-visible {
 .chip-active {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-hover);
 }
 
 .size-shuffle-row {
@@ -660,7 +662,7 @@ summary:focus-visible {
   font-size: 0.78rem;
   font-weight: 700;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-hover);
 }
 
 .metrics-group {
@@ -807,7 +809,7 @@ summary:focus-visible {
 
 .pseudo-line-active {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-hover);
   font-weight: 700;
 }
 
@@ -1888,8 +1890,43 @@ summary:focus-visible {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--bar-sorted);
-  border: 1px solid var(--bar-sorted);
+  color: var(--status-live);
+  border: 1px solid var(--status-live);
+}
+
+/* Monotonic Stack Tray */
+.stack-tray {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stack-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.stack-pill {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent-hover);
+}
+
+.stack-empty {
+  font-size: 0.84rem;
+  color: var(--text-muted);
 }
 
 /* Breakpoints */
@@ -1971,5 +2008,168 @@ summary:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Two Pointers, Graphs & Trees, and Dynamic Programming */
+.side-note {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.freq-list,
+.frontier-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.freq-chip,
+.frontier-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.freq-chip strong,
+.frontier-entry strong {
+  color: var(--text-heading);
+}
+
+.freq-chip-active {
+  border-color: var(--bar-compare);
+  background: var(--callout-concept-bg);
+  color: var(--text-heading);
+}
+
+.frontier-entry-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.frontier-entry-next {
+  border-color: var(--link);
+  color: var(--link);
+}
+
+.complexity-grid dd {
+  overflow-wrap: anywhere;
+}
+
+.dp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  padding: 10px;
+}
+
+.dp-table {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: min-content;
+}
+
+.dp-grid-row {
+  display: grid;
+  grid-template-columns: 56px repeat(var(--dp-cols, 1), minmax(44px, 1fr));
+  gap: 5px;
+  align-items: stretch;
+}
+
+.dp-corner,
+.dp-header,
+.dp-cell {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+}
+
+.dp-corner {
+  background: transparent;
+}
+
+.dp-header {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 6px;
+  overflow-wrap: anywhere;
+}
+
+.dp-row-header {
+  justify-content: flex-start;
+}
+
+.dp-cell {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  color: var(--text-heading);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 5px 4px;
+  overflow-wrap: anywhere;
+}
+
+.dp-cell-empty {
+  color: var(--text-muted);
+  border-style: dashed;
+  background: transparent;
+}
+
+.dp-cell-done {
+  border-color: var(--bar-pivot);
+  background: var(--callout-concept-bg);
+}
+
+.dp-cell-current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.dp-cell-dependency {
+  border-color: var(--bar-compare);
+  background: var(--callout-design-bg);
+}
+
+.dp-cell-path {
+  border-color: var(--bar-sorted);
+  background: var(--callout-design-bg);
+  color: var(--text-heading);
+}
+
+@media (max-width: 680px) {
+  .dp-grid-row {
+    grid-template-columns: 48px repeat(var(--dp-cols, 1), minmax(40px, 1fr));
+  }
+
+  .dp-corner,
+  .dp-header,
+  .dp-cell {
+    min-height: 40px;
+  }
+
+  .dp-cell {
+    font-size: 0.82rem;
   }
 }

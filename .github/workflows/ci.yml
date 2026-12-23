@@ -39,6 +39,12 @@ jobs:
       - name: Run unit and property-based tests
         run: cargo test --workspace
 
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Run viz-core coverage gate
+        run: cargo llvm-cov -p viz-core --fail-under-lines 85 --ignore-filename-regex 'docs/part[1-4]'
+
       - name: Run Clippy (native and wasm32)
         run: |
           cargo clippy --workspace --all-targets -- -D warnings
