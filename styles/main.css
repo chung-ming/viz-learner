@@ -35,18 +35,18 @@
   --callout-design-bg: rgba(134, 179, 0, 0.09);
   --callout-design-border: #86b300;
 
-  /* Ayu Light Syntax */
-  --syn-kw: #fa8d3e;
-  --syn-ty: #399ee6;
-  --syn-fn: #f2ae49;
-  --syn-mac: #e6a000;
-  --syn-str: #86b300;
-  --syn-num: #a37acc;
-  --syn-cmt: #9aa2ab;
-  --syn-lt: #f07171;
-  --syn-punct: #787b80;
-  --syn-gutter: #a0a6ad;
-  --syn-line-hl: rgba(250, 141, 62, 0.1);
+  /* Ayu Light Syntax (WCAG 2 AA contrast) */
+  --syn-kw: #a84805;
+  --syn-ty: #0f65a3;
+  --syn-fn: #8a5a00;
+  --syn-mac: #8a5a00;
+  --syn-str: #476b00;
+  --syn-num: #6b4399;
+  --syn-cmt: #5c636c;
+  --syn-lt: #b03030;
+  --syn-punct: #4e555e;
+  --syn-gutter: #6c737c;
+  --syn-line-hl: rgba(184, 82, 10, 0.1);
 
   --shadow-card: 0 1px 2px rgba(46, 51, 56, 0.05);
   --shadow-dock: 0 -4px 18px rgba(46, 51, 56, 0.07);
@@ -101,7 +101,7 @@
   --syn-mac: #e6b450;
   --syn-str: #aad94c;
   --syn-num: #d2a6ff;
-  --syn-cmt: #5c6773;
+  --syn-cmt: #7e8b9a;
   --syn-lt: #f07178;
   --syn-punct: #9097a2;
   --syn-gutter: #4d5566;
@@ -896,10 +896,53 @@ summary:focus-visible {
   margin-top: 12px;
 }
 
+.code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
 .code-lang-tabs {
   display: flex;
   gap: 6px;
-  margin-top: 10px;
+}
+
+.stage-zoom-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.stage-expand-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stage-expand-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-heading);
+}
+
+.svg-stage-wrap-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  background: var(--bg-page);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .code-lang-btn {

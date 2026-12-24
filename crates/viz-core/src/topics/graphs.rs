@@ -402,7 +402,7 @@ fn grid_sublabel(index: usize) -> String {
 fn grid_position(index: usize) -> (f64, f64) {
     let row = index / GRID_COLS;
     let col = index % GRID_COLS;
-    (95.0 + (col as f64) * 140.0, 72.0 + (row as f64) * 100.0)
+    (78.0 + (col as f64) * 136.0, 68.0 + (row as f64) * 94.0)
 }
 
 fn grid_neighbors(index: usize) -> Vec<usize> {

@@ -6,7 +6,9 @@ const BASE = "http://127.0.0.1:4173/viz-learner";
 test.describe("Viz Learner smoke suite", () => {
   test("mobile home, subpath navigation, URL sync, docs primitives, and theme toggle", async ({
     page,
+    context,
   }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const consoleErrors = [];
     const pageErrors = [];
     page.on("console", (msg) => {
@@ -54,13 +56,18 @@ test.describe("Viz Learner smoke suite", () => {
     await speedBtn.click(); // back to 0.5×
     await expect(speedBtn).toHaveText("0.5×");
 
-    // Synchronized Code card supports Rust, Java, and Python
+    // Synchronized Code card supports Rust, Java, and Python with syntax highlighting & copy
     const codeCard = page.locator(".code-card");
     await expect(codeCard).toBeVisible();
     await codeCard.getByRole("tab", { name: "Java" }).click();
     await expect(codeCard).toContainText("boolean swapped");
+    await codeCard.getByRole("button", { name: "Copy code" }).click();
+    await expect(codeCard.locator(".copy-btn")).toContainText("Copied");
     await codeCard.getByRole("tab", { name: "Python" }).click();
     await expect(codeCard).toContainText("swapped = False");
+    await expect(
+      await page.evaluate(() => localStorage.getItem("viz-learner-code-lang")),
+    ).toBe("python");
     await codeCard.getByRole("tab", { name: "Rust" }).click();
     await expect(codeCard).toContainText("let mut swapped");
 
@@ -96,12 +103,12 @@ test.describe("Viz Learner smoke suite", () => {
     await page.getByRole("link", { name: "Docs" }).click();
     await expect(page).toHaveURL(/\/viz-learner\/docs/);
     await expect(page.getByRole("heading", { name: "Inside Viz Learner" })).toBeVisible();
-    await expect(page.locator(".toc-card")).toHaveCount(23);
+    await expect(page.locator(".toc-card")).toHaveCount(25);
     await page.getByLabel("Search study guide").fill("proptest");
-    await expect(page.locator(".toc-card")).not.toHaveCount(23);
+    await expect(page.locator(".toc-card")).not.toHaveCount(25);
     await expect.poll(() => page.locator(".toc-card").count()).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Clear" }).click();
-    await expect(page.locator(".toc-card")).toHaveCount(23);
+    await expect(page.locator(".toc-card")).toHaveCount(25);
 
     // Deep link from Sorting Algorithms chapter opens URL-synced state
     await page.locator('a[href$="/docs/sorting-algorithms"]').click();
@@ -203,6 +210,8 @@ test.describe("Viz Learner smoke suite", () => {
       "/topics/backtracking",
       "/topics/intervals",
       "/topics/linked-lists",
+      "/topics/trie",
+      "/topics/prefix-sums",
       "/docs",
     ];
 
@@ -228,10 +237,27 @@ test.describe("Viz Learner smoke suite", () => {
               if (!entry.hadRecentInput) cls += entry.value;
             }
           }
-          return { overflow, cls };
+          let svgClipped = 0;
+          for (const svg of document.querySelectorAll(".graph-svg")) {
+            const sRect = svg.getBoundingClientRect();
+            if (sRect.width === 0 || sRect.height === 0) continue;
+            for (const rect of svg.querySelectorAll(".graph-node rect")) {
+              const r = rect.getBoundingClientRect();
+              if (
+                r.left < sRect.left - 1 ||
+                r.right > sRect.right + 1 ||
+                r.top < sRect.top - 1 ||
+                r.bottom > sRect.bottom + 1
+              ) {
+                svgClipped += 1;
+              }
+            }
+          }
+          return { overflow, cls, svgClipped };
         });
 
         expect(metrics.overflow, `overflow on ${route} (${theme})`).toBe(false);
+        expect(metrics.svgClipped, `clipped SVG nodes on ${route} (${theme})`).toBe(0);
         expect(metrics.cls, `CLS on ${route} (${theme})`).toBeLessThanOrEqual(
           0.05,
         );
@@ -262,6 +288,45 @@ test.describe("Viz Learner smoke suite", () => {
             `step advance on ${route}`,
           ).toContainText("Step 2 /");
         }
+      }
+    }
+  });
+
+  test("all graph tabs render without SVG node clipping", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const graphRoutes = [
+      "/topics/graphs-trees",
+      "/topics/heaps",
+      "/topics/linked-lists",
+      "/topics/backtracking",
+      "/topics/trie",
+    ];
+    for (const route of graphRoutes) {
+      await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
+      const tabs = page.locator('.pill-strip [role="tab"]');
+      const count = await tabs.count();
+      for (let i = 0; i < count; i++) {
+        await tabs.nth(i).click();
+        const clipped = await page.evaluate(() => {
+          let bad = 0;
+          for (const svg of document.querySelectorAll(".graph-svg")) {
+            const sRect = svg.getBoundingClientRect();
+            if (sRect.width === 0 || sRect.height === 0) continue;
+            for (const rect of svg.querySelectorAll(".graph-node rect")) {
+              const r = rect.getBoundingClientRect();
+              if (
+                r.left < sRect.left - 1 ||
+                r.right > sRect.right + 1 ||
+                r.top < sRect.top - 1 ||
+                r.bottom > sRect.bottom + 1
+              ) {
+                bad += 1;
+              }
+            }
+          }
+          return bad;
+        });
+        expect(clipped, `clipped SVG nodes on ${route} tab ${i}`).toBe(0);
       }
     }
   });

@@ -267,6 +267,28 @@ const LINKED_LISTS_LIVE_LINKS: &[LiveLink] = &[
     },
 ];
 
+const TRIE_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Word Search",
+        href: "/topics/trie?algo=search",
+    },
+    LiveLink {
+        label: "Prefix Match",
+        href: "/topics/trie?algo=starts-with",
+    },
+];
+
+const PREFIX_SUMS_LIVE_LINKS: &[LiveLink] = &[
+    LiveLink {
+        label: "Subarray Sum Equals K",
+        href: "/topics/prefix-sums?algo=subarray-sum-k",
+    },
+    LiveLink {
+        label: "Product Except Self",
+        href: "/topics/prefix-sums?algo=product-except-self",
+    },
+];
+
 #[must_use]
 pub fn chapter_live_links(slug: &str) -> &'static [LiveLink] {
     match slug {
@@ -282,6 +304,8 @@ pub fn chapter_live_links(slug: &str) -> &'static [LiveLink] {
         "backtracking-trees" => BACKTRACKING_LIVE_LINKS,
         "intervals-greedy" => INTERVALS_LIVE_LINKS,
         "linked-lists-lru" => LINKED_LISTS_LIVE_LINKS,
+        "trie-prefix-tree" => TRIE_LIVE_LINKS,
+        "prefix-sums-subarrays" => PREFIX_SUMS_LIVE_LINKS,
         _ => &[],
     }
 }
@@ -368,14 +392,14 @@ mod tests {
                 .iter()
                 .filter(|ch| chapter_matches_query(ch, ""))
                 .count(),
-            23
+            25
         );
         assert_eq!(
             chapters
                 .iter()
                 .filter(|ch| chapter_matches_query(ch, "   "))
                 .count(),
-            23
+            25
         );
         for query in ["Rc", "proptest", "CSP", "player.rs"] {
             assert!(
@@ -414,12 +438,14 @@ mod tests {
         assert!(!chapter_live_links("backtracking-trees").is_empty());
         assert!(!chapter_live_links("intervals-greedy").is_empty());
         assert!(!chapter_live_links("linked-lists-lru").is_empty());
+        assert!(!chapter_live_links("trie-prefix-tree").is_empty());
+        assert!(!chapter_live_links("prefix-sums-subarrays").is_empty());
     }
 
     #[test]
     fn study_guide_chapters_are_well_formed() {
         let chapters = all_chapters();
-        assert_eq!(chapters.len(), 23);
+        assert_eq!(chapters.len(), 25);
         let mut slugs = HashSet::new();
 
         for (idx, chapter) in chapters.iter().enumerate() {

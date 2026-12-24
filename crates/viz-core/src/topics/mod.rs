@@ -6,7 +6,9 @@ pub mod heaps;
 pub mod intervals;
 pub mod linked_lists;
 pub mod monotonic_stack;
+pub mod prefix_sums;
 pub mod sorting;
+pub mod trie;
 pub mod two_pointers;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,6 +142,22 @@ pub const TOPICS: &[TopicMeta] = &[
         route: "/topics/linked-lists",
     },
     TopicMeta {
+        slug: "trie",
+        title: "Trie (Prefix Tree)",
+        category: TopicCategory::Dsa,
+        summary: "Insert, exact word search, and prefix matching in O(L) time.",
+        status: TopicStatus::Live,
+        route: "/topics/trie",
+    },
+    TopicMeta {
+        slug: "prefix-sums",
+        title: "Prefix Sums & Subarrays",
+        category: TopicCategory::Dsa,
+        summary: "Subarray Sum Equals K and Product Except Self in linear time.",
+        status: TopicStatus::Live,
+        route: "/topics/prefix-sums",
+    },
+    TopicMeta {
         slug: "pub-sub",
         title: "Pub-Sub Event Bus",
         category: TopicCategory::Systems,
@@ -173,10 +191,49 @@ pub const TOPICS: &[TopicMeta] = &[
     },
 ];
 
+/// Parses comma- or whitespace-separated integers for custom visualizer inputs.
+pub fn parse_i32_list(
+    input: &str,
+    min_len: usize,
+    max_len: usize,
+) -> Result<Vec<i32>, &'static str> {
+    let mut values = Vec::new();
+    for raw in input.split(|c: char| c == ',' || c.is_whitespace()) {
+        if raw.is_empty() {
+            continue;
+        }
+        let parsed = raw
+            .parse::<i32>()
+            .map_err(|_| "Enter integers separated by commas or spaces.")?;
+        if !(-999..=999).contains(&parsed) {
+            return Err("Values must be between -999 and 999.");
+        }
+        values.push(parsed);
+        if values.len() > max_len {
+            return Err("Too many numbers entered.");
+        }
+    }
+    if values.len() < min_len {
+        return Err("Enter more numbers.");
+    }
+    Ok(values)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
     use std::collections::HashSet;
+
+    proptest! {
+        #[test]
+        fn proptest_parse_i32_list_never_panics(raw in ".*") {
+            if let Ok(vals) = parse_i32_list(&raw, 1, 16) {
+                prop_assert!((1..=16).contains(&vals.len()));
+                prop_assert!(vals.iter().all(|v| (-999..=999).contains(v)));
+            }
+        }
+    }
 
     #[test]
     fn topic_registry_is_consistent() {

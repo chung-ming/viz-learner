@@ -1101,4 +1101,100 @@ pub const CHAPTERS: &[DocChapter] = &[
             }],
         }],
     },
+    DocChapter {
+        part: StudyPart::Core,
+        slug: "trie-prefix-tree",
+        number: "17",
+        short_title: "Trie",
+        title: "Trie (Prefix Tree)",
+        subtitle: "Character-by-character branching for O(L) insertion, exact word lookup, and prefix matching.",
+        files: &[
+            "crates/viz-core/src/topics/trie.rs",
+            "crates/viz-app/src/topics/trie.rs",
+        ],
+        cs_tags: &["Trie", "Prefix Tree", "String Lookup", "O(L)"],
+        rust_concepts: &[
+            RustConcept {
+                term: "is_end",
+                meaning: "Distinguishes a complete stored word from a shorter prefix that only passes through a node.",
+            },
+            RustConcept {
+                term: "starts_with",
+                meaning: "Checks whether any dictionary word shares the walked prefix in linear time relative to query length.",
+            },
+        ],
+        sections: &[DocSection {
+            id: "trie-operations",
+            heading: "1. Word Search vs. Prefix Search",
+            paragraphs: &[
+                "A Trie shares common prefixes along edges from the root so lookup time depends only on query length L rather than dictionary size.",
+                "Search and StartsWith walk the exact same character path. Search succeeds only when the final node is marked is_end = true, while StartsWith succeeds as soon as the entire prefix path exists.",
+            ],
+            callout: None,
+            snippets: &[CodeSnippet {
+                label: "crates/viz-core/src/topics/trie.rs (query excerpt)",
+                lang: CodeLang::Rust,
+                code: "let final_ok = match algo {\n    TrieAlgorithm::Insert => true,\n    TrieAlgorithm::Search => matched && dict.contains(&target.as_str()),\n    TrieAlgorithm::StartsWith => matched,\n};",
+                focus_lines: &[3, 4],
+                annotations: &[
+                    LineNote {
+                        lines: "L3",
+                        note: "Exact word search requires an end-of-word match.",
+                    },
+                    LineNote {
+                        lines: "L4",
+                        note: "Prefix search accepts any reachable path.",
+                    },
+                ],
+            }],
+        }],
+    },
+    DocChapter {
+        part: StudyPart::Core,
+        slug: "prefix-sums-subarrays",
+        number: "18",
+        short_title: "Prefix Sums",
+        title: "Prefix Sums & HashMap Subarrays",
+        subtitle: "Turn O(n^2) subarray sums into O(n) scans using running prefix frequencies and suffix passes.",
+        files: &[
+            "crates/viz-core/src/topics/prefix_sums.rs",
+            "crates/viz-app/src/topics/prefix_sums.rs",
+        ],
+        cs_tags: &["Prefix Sum", "HashMap", "Subarrays", "O(n)"],
+        rust_concepts: &[
+            RustConcept {
+                term: "seen.insert(0, 1)",
+                meaning: "Seeds the empty prefix so subarrays starting at index 0 are counted cleanly.",
+            },
+            RustConcept {
+                term: "(0..n).rev()",
+                meaning: "Walks backward to multiply right-hand suffix products without using division.",
+            },
+        ],
+        sections: &[DocSection {
+            id: "prefix-frequency",
+            heading: "1. Prefix Frequency Counting",
+            paragraphs: &[
+                "A contiguous subarray [l..=r] sums to k whenever prefix[r] - prefix[l - 1] == k. Storing how often each prefix sum has appeared lets every step count all matching subarrays ending at r in O(1) average time.",
+                "Product of Array Except Self applies the same two-direction idea to multiplication: store left prefix products in one forward pass, then multiply right suffix products in one reverse pass.",
+            ],
+            callout: None,
+            snippets: &[CodeSnippet {
+                label: "crates/viz-core/src/topics/prefix_sums.rs (subarray sum excerpt)",
+                lang: CodeLang::Rust,
+                code: "sum += x;\nlet need = sum - k;\nlet hits = seen.get(&need).copied().unwrap_or(0);\ncount += hits;\n*seen.entry(sum).or_insert(0) += 1;",
+                focus_lines: &[2, 3],
+                annotations: &[
+                    LineNote {
+                        lines: "L2",
+                        note: "Any prior prefix equal to sum - k starts a valid subarray.",
+                    },
+                    LineNote {
+                        lines: "L3",
+                        note: "Adds every matching prior occurrence before recording the current prefix.",
+                    },
+                ],
+            }],
+        }],
+    },
 ];

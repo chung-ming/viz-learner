@@ -6,7 +6,9 @@ use crate::topics::heaps::HeapAlgorithm;
 use crate::topics::intervals::IntervalAlgorithm;
 use crate::topics::linked_lists::LinkedListAlgorithm;
 use crate::topics::monotonic_stack::MonotonicStackAlgorithm;
+use crate::topics::prefix_sums::PrefixSumAlgorithm;
 use crate::topics::sorting::SortAlgorithm;
+use crate::topics::trie::TrieAlgorithm;
 use crate::topics::two_pointers::TwoPointerAlgorithm;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1954,6 +1956,189 @@ pub const fn linked_lists_code(algo: LinkedListAlgorithm) -> CodeBundle {
     }
 }
 
+#[must_use]
+pub const fn trie_code(algo: TrieAlgorithm) -> CodeBundle {
+    match algo {
+        TrieAlgorithm::Insert => CodeBundle {
+            rust: &[
+                cl!("let mut node = &mut self.root;", Some(0)),
+                cl!("for ch in word.chars() {", Some(1)),
+                cl!("    if !node.children.contains_key(&ch) {", Some(2)),
+                cl!(
+                    "        node.children.insert(ch, TrieNode::default());",
+                    Some(3)
+                ),
+                cl!("    }", None),
+                cl!("    node = node.children.get_mut(&ch).unwrap();", Some(4)),
+                cl!("}", None),
+                cl!("node.is_end = true;", Some(5)),
+            ],
+            java: &[
+                cl!("TrieNode node = root;", Some(0)),
+                cl!("for (char ch : word.toCharArray()) {", Some(1)),
+                cl!("    if (!node.children.containsKey(ch))", Some(2)),
+                cl!("        node.children.put(ch, new TrieNode());", Some(3)),
+                cl!("    node = node.children.get(ch);", Some(4)),
+                cl!("}", None),
+                cl!("node.isEnd = true;", Some(5)),
+            ],
+            python: &[
+                cl!("node = self.root", Some(0)),
+                cl!("for ch in word:", Some(1)),
+                cl!("    if ch not in node.children:", Some(2)),
+                cl!("        node.children[ch] = TrieNode()", Some(3)),
+                cl!("    node = node.children[ch]", Some(4)),
+                cl!("node.is_end = True", Some(5)),
+            ],
+        },
+        TrieAlgorithm::Search => CodeBundle {
+            rust: &[
+                cl!("let mut node = &self.root;", Some(0)),
+                cl!("for ch in word.chars() {", Some(1)),
+                cl!(
+                    "    let Some(next) = node.children.get(&ch) else { return false; };",
+                    Some(2)
+                ),
+                cl!("    node = next;", Some(3)),
+                cl!("}", None),
+                cl!("node.is_end", Some(4)),
+            ],
+            java: &[
+                cl!("TrieNode node = root;", Some(0)),
+                cl!("for (char ch : word.toCharArray()) {", Some(1)),
+                cl!(
+                    "    if (!node.children.containsKey(ch)) return false;",
+                    Some(2)
+                ),
+                cl!("    node = node.children.get(ch);", Some(3)),
+                cl!("}", None),
+                cl!("return node.isEnd;", Some(4)),
+            ],
+            python: &[
+                cl!("node = self.root", Some(0)),
+                cl!("for ch in word:", Some(1)),
+                cl!("    if ch not in node.children: return False", Some(2)),
+                cl!("    node = node.children[ch]", Some(3)),
+                cl!("return node.is_end", Some(4)),
+            ],
+        },
+        TrieAlgorithm::StartsWith => CodeBundle {
+            rust: &[
+                cl!("let mut node = &self.root;", Some(0)),
+                cl!("for ch in prefix.chars() {", Some(1)),
+                cl!(
+                    "    let Some(next) = node.children.get(&ch) else { return false; };",
+                    Some(2)
+                ),
+                cl!("    node = next;", Some(3)),
+                cl!("}", None),
+                cl!("true", Some(4)),
+            ],
+            java: &[
+                cl!("TrieNode node = root;", Some(0)),
+                cl!("for (char ch : prefix.toCharArray()) {", Some(1)),
+                cl!(
+                    "    if (!node.children.containsKey(ch)) return false;",
+                    Some(2)
+                ),
+                cl!("    node = node.children.get(ch);", Some(3)),
+                cl!("}", None),
+                cl!("return true;", Some(4)),
+            ],
+            python: &[
+                cl!("node = self.root", Some(0)),
+                cl!("for ch in prefix:", Some(1)),
+                cl!("    if ch not in node.children: return False", Some(2)),
+                cl!("    node = node.children[ch]", Some(3)),
+                cl!("return True", Some(4)),
+            ],
+        },
+    }
+}
+
+#[must_use]
+pub const fn prefix_sums_code(algo: PrefixSumAlgorithm) -> CodeBundle {
+    match algo {
+        PrefixSumAlgorithm::SubarraySumK => CodeBundle {
+            rust: &[
+                cl!(
+                    "let mut seen = HashMap::from([(0, 1)]); let (mut sum, mut count) = (0, 0);",
+                    Some(0)
+                ),
+                cl!("for &x in nums {", Some(1)),
+                cl!("    sum += x;", Some(2)),
+                cl!(
+                    "    count += seen.get(&(sum - k)).copied().unwrap_or(0);",
+                    Some(3)
+                ),
+                cl!("    *seen.entry(sum).or_insert(0) += 1;", Some(4)),
+                cl!("}", None),
+                cl!("count", Some(5)),
+            ],
+            java: &[
+                cl!(
+                    "Map<Integer, Integer> seen = new HashMap<>(); seen.put(0, 1); int sum = 0, count = 0;",
+                    Some(0)
+                ),
+                cl!("for (int x : nums) {", Some(1)),
+                cl!("    sum += x;", Some(2)),
+                cl!("    count += seen.getOrDefault(sum - k, 0);", Some(3)),
+                cl!("    seen.merge(sum, 1, Integer::sum);", Some(4)),
+                cl!("}", None),
+                cl!("return count;", Some(5)),
+            ],
+            python: &[
+                cl!("seen, s, count = {0: 1}, 0, 0", Some(0)),
+                cl!("for x in nums:", Some(1)),
+                cl!("    s += x", Some(2)),
+                cl!("    count += seen.get(s - k, 0)", Some(3)),
+                cl!("    seen[s] = seen.get(s, 0) + 1", Some(4)),
+                cl!("return count", Some(5)),
+            ],
+        },
+        PrefixSumAlgorithm::ProductExceptSelf => CodeBundle {
+            rust: &[
+                cl!(
+                    "let mut out = vec![1; a.len()]; let mut prefix = 1;",
+                    Some(0)
+                ),
+                cl!(
+                    "for i in 0..a.len() { out[i] = prefix; prefix *= a[i]; }",
+                    Some(1),
+                ),
+                cl!("let mut suffix = 1;", Some(2)),
+                cl!("for i in (0..a.len()).rev() {", Some(3)),
+                cl!("    out[i] *= suffix; suffix *= a[i];", Some(4)),
+                cl!("}", None),
+                cl!("out", Some(5)),
+            ],
+            java: &[
+                cl!("int[] out = new int[a.length]; int prefix = 1;", Some(0)),
+                cl!(
+                    "for (int i = 0; i < a.length; i++) { out[i] = prefix; prefix *= a[i]; }",
+                    Some(1),
+                ),
+                cl!("int suffix = 1;", Some(2)),
+                cl!("for (int i = a.length - 1; i >= 0; i--) {", Some(3)),
+                cl!("    out[i] *= suffix; suffix *= a[i];", Some(4)),
+                cl!("}", None),
+                cl!("return out;", Some(5)),
+            ],
+            python: &[
+                cl!("out, prefix = [1] * len(a), 1", Some(0)),
+                cl!(
+                    "for i in range(len(a)): out[i] = prefix; prefix *= a[i]",
+                    Some(1),
+                ),
+                cl!("suffix = 1", Some(2)),
+                cl!("for i in range(len(a) - 1, -1, -1):", Some(3)),
+                cl!("    out[i] *= suffix; suffix *= a[i]", Some(4)),
+                cl!("return out", Some(5)),
+            ],
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2011,6 +2196,12 @@ mod tests {
         }
         for &a in LinkedListAlgorithm::ALL {
             assert_bundle_valid(linked_lists_code(a), a.pseudocode().len(), a.name());
+        }
+        for &a in TrieAlgorithm::ALL {
+            assert_bundle_valid(trie_code(a), a.pseudocode().len(), a.name());
+        }
+        for &a in PrefixSumAlgorithm::ALL {
+            assert_bundle_valid(prefix_sums_code(a), a.pseudocode().len(), a.name());
         }
     }
 }

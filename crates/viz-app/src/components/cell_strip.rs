@@ -9,8 +9,26 @@ const CELL_H: f64 = 48.0;
 
 #[component]
 pub fn CellStrip(scene: Signal<CellStripScene>, aria_label: &'static str) -> impl IntoView {
+    let expanded = RwSignal::new(false);
+
     view! {
-        <div class="svg-stage-wrap">
+        <div class=move || {
+            if expanded.get() {
+                "svg-stage-wrap svg-stage-wrap-expanded"
+            } else {
+                "svg-stage-wrap"
+            }
+        }>
+            <div class="stage-zoom-bar">
+                <button
+                    type="button"
+                    class="stage-expand-btn"
+                    aria-expanded=move || if expanded.get() { "true" } else { "false" }
+                    on:click=move |_| expanded.update(|v| *v = !*v)
+                >
+                    {move || if expanded.get() { "Close" } else { "Expand" }}
+                </button>
+            </div>
             <svg
                 class="strip-svg"
                 viewBox=format!("0 0 {STRIP_W:.0} {STRIP_H:.0}")

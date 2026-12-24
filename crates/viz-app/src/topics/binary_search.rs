@@ -7,8 +7,10 @@ use viz_core::code_examples::binary_search_code;
 use viz_core::engine::strip::CellStripScene;
 use viz_core::engine::timeline::{StepFrame, Timeline};
 use viz_core::topics::binary_search::{
-    BinarySearchAlgorithm, BinarySearchState, build_binary_search_timeline,
+    BinarySearchAlgorithm, BinarySearchState, build_binary_search_timeline, build_classic_timeline,
+    build_lower_bound_timeline,
 };
+use viz_core::topics::parse_i32_list;
 
 #[component]
 pub fn BinarySearchPage() -> impl IntoView {
@@ -19,8 +21,26 @@ pub fn BinarySearchPage() -> impl IntoView {
         .and_then(|raw| raw.parse::<usize>().ok())
         .unwrap_or(0);
     let algorithm = RwSignal::new(initial_algorithm);
+    let custom_values = RwSignal::new(Option::<Vec<i32>>::None);
+    let custom_target = RwSignal::new(23i32);
+    let custom_input = RwSignal::new(String::new());
+    let custom_error = RwSignal::new(Option::<&'static str>::None);
 
-    let timeline = Memo::new(move |_| build_binary_search_timeline(algorithm.get()));
+    let timeline = Memo::new(move |_| {
+        let algo = algorithm.get();
+        if let Some(vals) = custom_values.get() {
+            match algo {
+                BinarySearchAlgorithm::Classic => {
+                    return build_classic_timeline(&vals, custom_target.get());
+                }
+                BinarySearchAlgorithm::LowerBound => {
+                    return build_lower_bound_timeline(&vals, custom_target.get());
+                }
+                _ => {}
+            }
+        }
+        build_binary_search_timeline(algo)
+    });
     let total_steps = Signal::derive(move || timeline.with(Timeline::len));
     let player = PlayerController::new(total_steps);
     if initial_step > 0 {
@@ -99,6 +119,63 @@ pub fn BinarySearchPage() -> impl IntoView {
                         })
                         .collect_view()}
                 </div>
+
+                {move || {
+                    matches!(
+                        algorithm.get(),
+                        BinarySearchAlgorithm::Classic | BinarySearchAlgorithm::LowerBound
+                    )
+                    .then(|| view! {
+                        <form
+                            class="custom-array-form"
+                            on:submit=move |ev: leptos::ev::SubmitEvent| {
+                                ev.prevent_default();
+                                match parse_i32_list(&custom_input.get(), 2, 16) {
+                                    Ok(mut vals) => {
+                                        vals.sort_unstable();
+                                        if let Some(&t) = vals.get(vals.len() / 2) {
+                                            custom_target.set(t);
+                                        }
+                                        custom_values.set(Some(vals));
+                                        custom_error.set(None);
+                                        reset_playback();
+                                    }
+                                    Err(err) => custom_error.set(Some(err)),
+                                }
+                            }
+                        >
+                            <input
+                                type="text"
+                                class="custom-array-input"
+                                placeholder="Custom sorted numbers (e.g. 2, 5, 8, 12, 16)"
+                                aria-label="Custom sorted array"
+                                prop:value=move || custom_input.get()
+                                on:input=move |ev| {
+                                    custom_input.set(event_target_value(&ev));
+                                    custom_error.set(None);
+                                }
+                            />
+                            <button type="submit" class="btn">"Apply"</button>
+                            {move || custom_values.get().is_some().then(|| view! {
+                                <button
+                                    type="button"
+                                    class="btn"
+                                    on:click=move |_| {
+                                        custom_values.set(None);
+                                        custom_input.set(String::new());
+                                        custom_error.set(None);
+                                        reset_playback();
+                                    }
+                                >
+                                    "Clear"
+                                </button>
+                            })}
+                            {move || custom_error.get().map(|err| view! {
+                                <span class="custom-array-error" role="alert">{err}</span>
+                            })}
+                        </form>
+                    })
+                }}
 
                 <div class="studio-grid">
                     <div class="studio-primary">

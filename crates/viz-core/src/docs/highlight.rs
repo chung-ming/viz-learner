@@ -7,6 +7,8 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CodeLang {
     Rust,
+    Java,
+    Python,
     Toml,
     Bash,
     Js,
@@ -19,6 +21,8 @@ impl CodeLang {
     pub const fn label(self) -> &'static str {
         match self {
             Self::Rust => "Rust",
+            Self::Java => "Java",
+            Self::Python => "Python",
             Self::Toml => "TOML",
             Self::Bash => "Bash",
             Self::Js => "JavaScript",
@@ -78,8 +82,8 @@ fn tokenize_line<'a>(lang: CodeLang, line: &'a str) -> Vec<HighlightToken<'a>> {
     match lang {
         CodeLang::Rust => tokenize_rust(line),
         CodeLang::Toml | CodeLang::Yaml => tokenize_config(lang, line),
-        CodeLang::Bash => tokenize_bash(line),
-        CodeLang::Js => tokenize_js(line),
+        CodeLang::Bash | CodeLang::Python => tokenize_bash(line),
+        CodeLang::Js | CodeLang::Java => tokenize_js(line),
         CodeLang::Css => tokenize_css(line),
     }
 }

@@ -6,6 +6,8 @@ pub mod heaps;
 pub mod intervals;
 pub mod linked_lists;
 pub mod monotonic_stack;
+pub mod prefix_sums;
 pub mod shared;
 pub mod sorting;
+pub mod trie;
 pub mod two_pointers;

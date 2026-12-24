@@ -3,13 +3,35 @@ use viz_core::engine::graph::{GraphScene, bezier_point};
 
 #[component]
 pub fn GraphStage(scene: Signal<GraphScene>, aria_label: &'static str) -> impl IntoView {
+    let expanded = RwSignal::new(false);
+
     view! {
-        <div class="svg-stage-wrap">
+        <div class=move || {
+            if expanded.get() {
+                "svg-stage-wrap svg-stage-wrap-expanded"
+            } else {
+                "svg-stage-wrap"
+            }
+        }>
+            <div class="stage-zoom-bar">
+                <button
+                    type="button"
+                    class="stage-expand-btn"
+                    aria-expanded=move || if expanded.get() { "true" } else { "false" }
+                    on:click=move |_| expanded.update(|v| *v = !*v)
+                >
+                    {move || if expanded.get() { "Close" } else { "Expand" }}
+                </button>
+            </div>
             <svg
                 class="graph-svg"
                 viewBox=move || {
-                    scene.with(|s| format!("0 0 {:.0} {:.0}", s.width, s.height))
+                    scene.with(|s| {
+                        let (min_x, min_y, w, h) = s.padded_viewbox(54.0, 26.0, 12.0);
+                        format!("{min_x:.0} {min_y:.0} {w:.0} {h:.0}")
+                    })
                 }
+                preserveAspectRatio="xMidYMid meet"
                 role="img"
                 aria-label=aria_label
             >

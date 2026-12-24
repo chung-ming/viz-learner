@@ -122,6 +122,44 @@ impl GraphScene {
         let (p0, p1, p2) = self.edge_endpoints(edge)?;
         Some(bezier_point(p0, p1, p2, packet.progress))
     }
+
+    /// Computes a `viewBox` `(min_x, min_y, width, height)` guaranteed to enclose
+    /// every node rectangle, curved edge control point, and the scene's nominal bounds.
+    #[must_use]
+    pub fn padded_viewbox(
+        &self,
+        node_half_w: f64,
+        node_half_h: f64,
+        pad: f64,
+    ) -> (f64, f64, f64, f64) {
+        let mut min_x = 0.0f64;
+        let mut min_y = 0.0f64;
+        let mut max_x = self.width.max(1.0);
+        let mut max_y = self.height.max(1.0);
+
+        for node in &self.nodes {
+            min_x = min_x.min(node.x - node_half_w - pad);
+            min_y = min_y.min(node.y - node_half_h - pad);
+            max_x = max_x.max(node.x + node_half_w + pad);
+            max_y = max_y.max(node.y + node_half_h + pad);
+        }
+
+        for edge in &self.edges {
+            if let Some((_, p1, _)) = self.edge_endpoints(edge) {
+                min_x = min_x.min(p1.x - pad);
+                min_y = min_y.min(p1.y - 24.0 - pad);
+                max_x = max_x.max(p1.x + pad);
+                max_y = max_y.max(p1.y + 24.0 + pad);
+            }
+        }
+
+        (
+            min_x,
+            min_y,
+            (max_x - min_x).max(1.0),
+            (max_y - min_y).max(1.0),
+        )
+    }
 }
 
 #[cfg(test)]
@@ -182,6 +220,39 @@ mod tests {
         };
         let pos = scene.packet_position(&scene.packets[0]);
         assert_eq!(pos, Some(Point::new(150.0, 100.0)));
+    }
+
+    #[test]
+    fn padded_viewbox_encloses_overflowing_nodes() {
+        let scene = GraphScene {
+            width: 700.0,
+            height: 420.0,
+            nodes: vec![
+                GraphNode {
+                    id: "left",
+                    label: "L".to_string(),
+                    sublabel: None,
+                    x: 20.0,
+                    y: 72.0,
+                    tone: NodeTone::Neutral,
+                },
+                GraphNode {
+                    id: "right",
+                    label: "R".to_string(),
+                    sublabel: None,
+                    x: 655.0,
+                    y: 372.0,
+                    tone: NodeTone::Active,
+                },
+            ],
+            edges: Vec::new(),
+            packets: Vec::new(),
+        };
+        let (min_x, min_y, width, height) = scene.padded_viewbox(54.0, 26.0, 12.0);
+        assert!(min_x <= 20.0 - 54.0);
+        assert!(min_y <= 0.0);
+        assert!(min_x + width >= 655.0 + 54.0);
+        assert!(min_y + height >= 372.0 + 26.0);
     }
 
     proptest! {

@@ -11,17 +11,52 @@ use crate::topics::heaps::HeapsPage;
 use crate::topics::intervals::IntervalsPage;
 use crate::topics::linked_lists::LinkedListsPage;
 use crate::topics::monotonic_stack::MonotonicStackPage;
+use crate::topics::prefix_sums::PrefixSumsPage;
 use crate::topics::sorting::SortingStudioPage;
+use crate::topics::trie::TriePage;
 use crate::topics::two_pointers::TwoPointersPage;
 use leptos::prelude::*;
 use leptos_router::components::{Route, Router, Routes};
 use leptos_router::path;
 use viz_core::code_examples::CodeLanguage;
 
+const CODE_LANG_STORAGE_KEY: &str = "viz-learner-code-lang";
+
+fn detect_initial_code_lang() -> CodeLanguage {
+    if let Some(window) = web_sys::window()
+        && let Ok(Some(storage)) = window.local_storage()
+        && let Ok(Some(saved)) = storage.get_item(CODE_LANG_STORAGE_KEY)
+    {
+        return match saved.as_str() {
+            "java" => CodeLanguage::Java,
+            "python" => CodeLanguage::Python,
+            _ => CodeLanguage::Rust,
+        };
+    }
+    CodeLanguage::Rust
+}
+
+fn persist_code_lang(lang: CodeLanguage) {
+    if let Some(window) = web_sys::window()
+        && let Ok(Some(storage)) = window.local_storage()
+    {
+        let value = match lang {
+            CodeLanguage::Rust => "rust",
+            CodeLanguage::Java => "java",
+            CodeLanguage::Python => "python",
+        };
+        let _ = storage.set_item(CODE_LANG_STORAGE_KEY, value);
+    }
+}
+
 #[component]
 pub fn App() -> impl IntoView {
     provide_theme();
-    provide_context(RwSignal::new(CodeLanguage::Rust));
+    let code_lang = RwSignal::new(detect_initial_code_lang());
+    Effect::new(move |_| {
+        persist_code_lang(code_lang.get());
+    });
+    provide_context(code_lang);
 
     view! {
         <Router base=BASE_PATH>
@@ -57,6 +92,8 @@ pub fn App() -> impl IntoView {
                             <Route path=path!("/topics/backtracking") view=BacktrackingPage />
                             <Route path=path!("/topics/intervals") view=IntervalsPage />
                             <Route path=path!("/topics/linked-lists") view=LinkedListsPage />
+                            <Route path=path!("/topics/trie") view=TriePage />
+                            <Route path=path!("/topics/prefix-sums") view=PrefixSumsPage />
                             <Route path=path!("/docs") view=DocsPage />
                             <Route path=path!("/docs/:slug") view=DocsPage />
                         </Routes>
