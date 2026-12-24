@@ -1,7 +1,8 @@
 use crate::components::playback_dock::PlaybackDock;
 use crate::engine::player::PlayerController;
-use crate::topics::shared::{InfoCard, PseudocodeCard, query_param, replace_topic_query};
+use crate::topics::shared::{CodeCard, InfoCard, PseudocodeCard, query_param, replace_topic_query};
 use leptos::prelude::*;
+use viz_core::code_examples::dp_code;
 use viz_core::engine::timeline::Timeline;
 use viz_core::topics::dynamic_programming::{
     DpAlgorithm, DpState, build_dynamic_programming_timeline,
@@ -234,6 +235,10 @@ pub fn DynamicProgrammingPage() -> impl IntoView {
                         <InfoCard title="Table State" entries=state_entries />
                         <InfoCard title="Complexity" entries=complexity_entries />
                         <PseudocodeCard lines=pseudocode_lines active_line=active_line />
+                        <CodeCard
+                            bundle=Signal::derive(move || dp_code(algorithm.get()))
+                            active_line=active_line
+                        />
                     </aside>
                 </div>
             </div>

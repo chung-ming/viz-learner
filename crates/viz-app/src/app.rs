@@ -16,10 +16,12 @@ use crate::topics::two_pointers::TwoPointersPage;
 use leptos::prelude::*;
 use leptos_router::components::{Route, Router, Routes};
 use leptos_router::path;
+use viz_core::code_examples::CodeLanguage;
 
 #[component]
 pub fn App() -> impl IntoView {
     provide_theme();
+    provide_context(RwSignal::new(CodeLanguage::Rust));
 
     view! {
         <Router base=BASE_PATH>

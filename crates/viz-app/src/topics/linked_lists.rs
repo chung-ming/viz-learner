@@ -1,8 +1,9 @@
 use crate::components::graph_stage::GraphStage;
 use crate::components::playback_dock::PlaybackDock;
 use crate::engine::player::PlayerController;
-use crate::topics::shared::{InfoCard, PseudocodeCard, query_param, replace_topic_query};
+use crate::topics::shared::{CodeCard, InfoCard, PseudocodeCard, query_param, replace_topic_query};
 use leptos::prelude::*;
+use viz_core::code_examples::linked_lists_code;
 use viz_core::engine::graph::GraphScene;
 use viz_core::engine::timeline::Timeline;
 use viz_core::topics::linked_lists::{LinkedListAlgorithm, build_linked_lists_timeline};
@@ -147,6 +148,10 @@ pub fn LinkedListsPage() -> impl IntoView {
                         <InfoCard title="Complexity" entries=complexity_entries />
                         <InfoCard title="State" entries=state_entries />
                         <PseudocodeCard lines=pseudocode_lines active_line=active_line />
+                        <CodeCard
+                            bundle=Signal::derive(move || linked_lists_code(algorithm.get()))
+                            active_line=active_line
+                        />
                     </aside>
                 </div>
             </div>

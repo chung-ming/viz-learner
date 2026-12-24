@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicI32, Ordering};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 
-const SPEEDS: [f64; 4] = [0.5, 1.0, 2.0, 4.0];
+const SPEEDS: [f64; 5] = [0.25, 0.5, 1.0, 2.0, 4.0];
 const BASE_STEP_MS: f64 = 680.0;
 const NO_RAF: i32 = -1;
 
@@ -28,7 +28,7 @@ impl PlayerController {
         let step_index = RwSignal::new(0usize);
         let sub_progress = RwSignal::new(1.0f64);
         let is_playing = RwSignal::new(false);
-        let speed_idx = RwSignal::new(1usize); // 1.0x default
+        let speed_idx = RwSignal::new(1usize); // 0.5x default
         let reduced_motion = detect_reduced_motion();
 
         let raf_id = Arc::new(AtomicI32::new(NO_RAF));
@@ -83,7 +83,7 @@ impl PlayerController {
                 let speed = SPEEDS
                     .get(speed_idx.get_untracked())
                     .copied()
-                    .unwrap_or(1.0);
+                    .unwrap_or(0.5);
                 let step_duration = BASE_STEP_MS / speed;
                 let next_progress = elapsed_progress.get() + (dt / step_duration);
 
@@ -173,9 +173,10 @@ impl PlayerController {
     #[must_use]
     pub fn speed_label(&self) -> &'static str {
         match self.speed_idx.get() {
-            0 => "0.5×",
-            1 => "1×",
-            2 => "2×",
+            0 => "0.25×",
+            1 => "0.5×",
+            2 => "1×",
+            3 => "2×",
             _ => "4×",
         }
     }

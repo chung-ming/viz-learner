@@ -886,8 +886,59 @@ summary:focus-visible {
 }
 
 .dock-speed-btn {
-  min-width: 52px;
+  min-width: 60px;
+  padding: 0 10px;
   font-variant-numeric: tabular-nums;
+}
+
+/* Synchronized Multi-Language Code Card */
+.code-card {
+  margin-top: 12px;
+}
+
+.code-lang-tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.code-lang-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.code-lang-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-heading);
+}
+
+.code-lang-btn-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.code-lang-btn-active:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-contrast);
+}
+
+.code-anim-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.code-anim-list .pseudo-line {
+  white-space: pre;
+  word-break: normal;
 }
 
 /* Documentation Reader */

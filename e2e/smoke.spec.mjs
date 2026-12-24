@@ -22,10 +22,47 @@ test.describe("Viz Learner smoke suite", () => {
     );
     expect(homeOverflow).toBe(true);
 
+    // No LeetCode category tab, and all live cards appear before planned cards
+    await expect(page.getByRole("tab", { name: "LeetCode" })).toHaveCount(0);
+    const liveBeforePlanned = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll(".topic-card")];
+      let seenPlanned = false;
+      for (const card of cards) {
+        if (card.classList.contains("topic-card-planned")) {
+          seenPlanned = true;
+        } else if (seenPlanned) {
+          return false;
+        }
+      }
+      return cards.length > 0 && seenPlanned;
+    });
+    expect(liveBeforePlanned).toBe(true);
+
     // Regression test for subpath 404 bug
     await page.getByRole("link", { name: /Sorting/i }).click();
     await expect(page).toHaveURL(/\/viz-learner\/topics\/sorting/);
     await expect(page.getByRole("heading", { name: "Bubble Sort" })).toBeVisible();
+
+    // Default speed is 0.5× and cycling includes 0.25×
+    const speedBtn = page.getByRole("button", { name: "Cycle playback speed" });
+    await expect(speedBtn).toHaveText("0.5×");
+    await speedBtn.click(); // 1×
+    await speedBtn.click(); // 2×
+    await speedBtn.click(); // 4×
+    await speedBtn.click(); // 0.25×
+    await expect(speedBtn).toHaveText("0.25×");
+    await speedBtn.click(); // back to 0.5×
+    await expect(speedBtn).toHaveText("0.5×");
+
+    // Synchronized Code card supports Rust, Java, and Python
+    const codeCard = page.locator(".code-card");
+    await expect(codeCard).toBeVisible();
+    await codeCard.getByRole("tab", { name: "Java" }).click();
+    await expect(codeCard).toContainText("boolean swapped");
+    await codeCard.getByRole("tab", { name: "Python" }).click();
+    await expect(codeCard).toContainText("swapped = False");
+    await codeCard.getByRole("tab", { name: "Rust" }).click();
+    await expect(codeCard).toContainText("let mut swapped");
 
     // Sound toggle enables Web Audio tones without runtime errors
     const soundButton = page.getByRole("button", { name: "Sound" });
@@ -211,6 +248,14 @@ test.describe("Viz Learner smoke suite", () => {
         ).toEqual([]);
 
         if (theme === "light" && route.startsWith("/topics/")) {
+          await expect(
+            page.getByRole("button", { name: "Cycle playback speed" }),
+            `default speed on ${route}`,
+          ).toHaveText("0.5×");
+          await expect(
+            page.locator(".code-card"),
+            `code card on ${route}`,
+          ).toBeVisible();
           await page.getByRole("button", { name: "Next step" }).click();
           await expect(
             page.locator(".step-counter"),

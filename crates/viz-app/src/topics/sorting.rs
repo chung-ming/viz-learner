@@ -2,8 +2,10 @@ use crate::components::icons::{IconVolumeOff, IconVolumeOn};
 use crate::components::playback_dock::PlaybackDock;
 use crate::engine::audio::play_sort_tone;
 use crate::engine::player::PlayerController;
+use crate::topics::shared::CodeCard;
 use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
+use viz_core::code_examples::sorting_code;
 use viz_core::engine::easing::{arc_lift, ease_in_out_cubic, lerp};
 use viz_core::engine::timeline::Timeline;
 use viz_core::topics::sorting::{
@@ -806,6 +808,11 @@ pub fn SortingStudioPage() -> impl IntoView {
                                             }}
                                         </ol>
                                     </details>
+
+                                    <CodeCard
+                                        bundle=Signal::derive(move || sorting_code(algorithm.get()))
+                                        active_line=Signal::derive(move || current_frame_a.get().and_then(|f| f.pseudocode_line))
+                                    />
                                 </aside>
                             </div>
                         }

@@ -13,7 +13,6 @@ pub mod two_pointers;
 pub enum TopicCategory {
     All,
     Dsa,
-    LeetCode,
     Systems,
     Security,
     Web3,
@@ -24,7 +23,6 @@ impl TopicCategory {
     pub const FILTERS: &'static [Self] = &[
         Self::All,
         Self::Dsa,
-        Self::LeetCode,
         Self::Systems,
         Self::Security,
         Self::Web3,
@@ -36,7 +34,6 @@ impl TopicCategory {
         match self {
             Self::All => "All",
             Self::Dsa => "DSA",
-            Self::LeetCode => "LeetCode",
             Self::Systems => "Systems",
             Self::Security => "Security",
             Self::Web3 => "Web3",
@@ -71,17 +68,9 @@ pub const TOPICS: &[TopicMeta] = &[
         route: "/topics/sorting",
     },
     TopicMeta {
-        slug: "pub-sub",
-        title: "Pub-Sub Event Bus",
-        category: TopicCategory::Systems,
-        summary: "Publishers, topic brokers, fan-out delivery, and backpressure.",
-        status: TopicStatus::Planned,
-        route: "/topics/pub-sub",
-    },
-    TopicMeta {
         slug: "two-pointers",
         title: "Two Pointers & Sliding Window",
-        category: TopicCategory::LeetCode,
+        category: TopicCategory::Dsa,
         summary: "Fixed and variable windows, opposite-end pointers, frequency maps, and fast/slow scans.",
         status: TopicStatus::Live,
         route: "/topics/two-pointers",
@@ -121,7 +110,7 @@ pub const TOPICS: &[TopicMeta] = &[
     TopicMeta {
         slug: "monotonic-stack",
         title: "Monotonic Stack",
-        category: TopicCategory::LeetCode,
+        category: TopicCategory::Dsa,
         summary: "Daily Temperatures and Largest Rectangle in Histogram in linear time.",
         status: TopicStatus::Live,
         route: "/topics/monotonic-stack",
@@ -129,7 +118,7 @@ pub const TOPICS: &[TopicMeta] = &[
     TopicMeta {
         slug: "backtracking",
         title: "Backtracking",
-        category: TopicCategory::LeetCode,
+        category: TopicCategory::Dsa,
         summary: "Decision-tree search with choose, recurse, undo, and pruning.",
         status: TopicStatus::Live,
         route: "/topics/backtracking",
@@ -137,7 +126,7 @@ pub const TOPICS: &[TopicMeta] = &[
     TopicMeta {
         slug: "intervals",
         title: "Intervals & Greedy",
-        category: TopicCategory::LeetCode,
+        category: TopicCategory::Dsa,
         summary: "Merge Intervals, Meeting Rooms II sweep-line, and Jump Game.",
         status: TopicStatus::Live,
         route: "/topics/intervals",
@@ -149,6 +138,14 @@ pub const TOPICS: &[TopicMeta] = &[
         summary: "In-place reversal, Floyd's cycle detection, and O(1) LRU eviction.",
         status: TopicStatus::Live,
         route: "/topics/linked-lists",
+    },
+    TopicMeta {
+        slug: "pub-sub",
+        title: "Pub-Sub Event Bus",
+        category: TopicCategory::Systems,
+        summary: "Publishers, topic brokers, fan-out delivery, and backpressure.",
+        status: TopicStatus::Planned,
+        route: "/topics/pub-sub",
     },
     TopicMeta {
         slug: "encryption",
@@ -185,7 +182,17 @@ mod tests {
     fn topic_registry_is_consistent() {
         let mut slugs = HashSet::new();
         let mut routes = HashSet::new();
+        let mut seen_planned = false;
         for topic in TOPICS {
+            if topic.status == TopicStatus::Planned {
+                seen_planned = true;
+            } else {
+                assert!(
+                    !seen_planned,
+                    "live topic '{}' must appear before planned topics",
+                    topic.slug
+                );
+            }
             assert!(!topic.slug.is_empty());
             assert!(!topic.title.is_empty());
             assert!(!topic.summary.is_empty());
