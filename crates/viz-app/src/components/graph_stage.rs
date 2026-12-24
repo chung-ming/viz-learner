@@ -1,3 +1,4 @@
+use crate::components::icons::{IconExpand, IconX};
 use leptos::prelude::*;
 use viz_core::engine::graph::{GraphScene, bezier_point};
 
@@ -17,10 +18,17 @@ pub fn GraphStage(scene: Signal<GraphScene>, aria_label: &'static str) -> impl I
                 <button
                     type="button"
                     class="stage-expand-btn"
+                    aria-label=move || if expanded.get() { "Close expanded view" } else { "Expand view" }
                     aria-expanded=move || if expanded.get() { "true" } else { "false" }
                     on:click=move |_| expanded.update(|v| *v = !*v)
                 >
-                    {move || if expanded.get() { "Close" } else { "Expand" }}
+                    {move || {
+                        if expanded.get() {
+                            view! { <IconX /> }.into_any()
+                        } else {
+                            view! { <IconExpand /> }.into_any()
+                        }
+                    }}
                 </button>
             </div>
             <svg

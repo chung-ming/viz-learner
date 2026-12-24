@@ -80,7 +80,7 @@ pub fn BacktrackingPage() -> impl IntoView {
                 <h1 class="studio-title">{move || algorithm.get().name()}</h1>
                 <p class="studio-insight">{move || algorithm.get().insight()}</p>
 
-                <div class="pill-strip" role="tablist" aria-label="Backtracking algorithm">
+                <div class="pill-strip" role="group" aria-label="Backtracking algorithm">
                     {BacktrackingAlgorithm::ALL
                         .iter()
                         .copied()
@@ -89,8 +89,7 @@ pub fn BacktrackingPage() -> impl IntoView {
                             view! {
                                 <button
                                     type="button"
-                                    role="tab"
-                                    aria-selected=move || if active() { "true" } else { "false" }
+                                    aria-pressed=move || if active() { "true" } else { "false" }
                                     class=move || if active() { "pill pill-active" } else { "pill" }
                                     on:click=move |_| {
                                         algorithm.set(algo);

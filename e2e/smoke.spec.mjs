@@ -24,8 +24,8 @@ test.describe("Viz Learner smoke suite", () => {
     );
     expect(homeOverflow).toBe(true);
 
-    // No LeetCode category tab, and all live cards appear before planned cards
-    await expect(page.getByRole("tab", { name: "LeetCode" })).toHaveCount(0);
+    // No LeetCode category filter, and all live cards appear before planned cards
+    await expect(page.getByRole("button", { name: "LeetCode" })).toHaveCount(0);
     const liveBeforePlanned = await page.evaluate(() => {
       const cards = [...document.querySelectorAll(".topic-card")];
       let seenPlanned = false;
@@ -45,30 +45,30 @@ test.describe("Viz Learner smoke suite", () => {
     await expect(page).toHaveURL(/\/viz-learner\/topics\/sorting/);
     await expect(page.getByRole("heading", { name: "Bubble Sort" })).toBeVisible();
 
-    // Default speed is 0.5× and cycling includes 0.25×
-    const speedBtn = page.getByRole("button", { name: "Cycle playback speed" });
-    await expect(speedBtn).toHaveText("0.5×");
+    // Default speed is 0.5× and cycling includes 0.25× (icon-only with dynamic aria-label)
+    const speedBtn = page.locator(".dock-speed-btn");
+    await expect(speedBtn).toHaveAttribute("aria-label", "Cycle playback speed, current 0.5×");
     await speedBtn.click(); // 1×
     await speedBtn.click(); // 2×
     await speedBtn.click(); // 4×
     await speedBtn.click(); // 0.25×
-    await expect(speedBtn).toHaveText("0.25×");
+    await expect(speedBtn).toHaveAttribute("aria-label", "Cycle playback speed, current 0.25×");
     await speedBtn.click(); // back to 0.5×
-    await expect(speedBtn).toHaveText("0.5×");
+    await expect(speedBtn).toHaveAttribute("aria-label", "Cycle playback speed, current 0.5×");
 
-    // Synchronized Code card supports Rust, Java, and Python with syntax highlighting & copy
+    // Synchronized Code card supports Rust, Java, and Python with syntax highlighting & icon-only copy
     const codeCard = page.locator(".code-card");
     await expect(codeCard).toBeVisible();
-    await codeCard.getByRole("tab", { name: "Java" }).click();
+    await codeCard.getByRole("button", { name: "Java" }).click();
     await expect(codeCard).toContainText("boolean swapped");
     await codeCard.getByRole("button", { name: "Copy code" }).click();
-    await expect(codeCard.locator(".copy-btn")).toContainText("Copied");
-    await codeCard.getByRole("tab", { name: "Python" }).click();
+    await expect(codeCard.locator(".copy-btn")).toHaveAttribute("aria-label", "Copied");
+    await codeCard.getByRole("button", { name: "Python" }).click();
     await expect(codeCard).toContainText("swapped = False");
     await expect(
       await page.evaluate(() => localStorage.getItem("viz-learner-code-lang")),
     ).toBe("python");
-    await codeCard.getByRole("tab", { name: "Rust" }).click();
+    await codeCard.getByRole("button", { name: "Rust" }).click();
     await expect(codeCard).toContainText("let mut swapped");
 
     // Sound toggle enables Web Audio tones without runtime errors
@@ -77,7 +77,7 @@ test.describe("Viz Learner smoke suite", () => {
     await expect(soundButton).toHaveAttribute("aria-pressed", "true");
 
     // Switch algorithm, step forward, verify URL query sync & hard reload fallback
-    await page.getByRole("tab", { name: "Quick" }).click();
+    await page.getByRole("button", { name: "Quick", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Quick Sort" })).toBeVisible();
     await page.getByRole("button", { name: "Next step" }).click();
     await page.getByRole("button", { name: "Next step" }).click();
@@ -107,7 +107,7 @@ test.describe("Viz Learner smoke suite", () => {
     await page.getByLabel("Search study guide").fill("proptest");
     await expect(page.locator(".toc-card")).not.toHaveCount(25);
     await expect.poll(() => page.locator(".toc-card").count()).toBeGreaterThan(0);
-    await page.getByRole("button", { name: "Clear" }).click();
+    await page.getByRole("button", { name: "Clear search" }).click();
     await expect(page.locator(".toc-card")).toHaveCount(25);
 
     // Deep link from Sorting Algorithms chapter opens URL-synced state
@@ -153,7 +153,7 @@ test.describe("Viz Learner smoke suite", () => {
     await expect(firstExpandBar).toContainText("Collapse code");
 
     await page.getByRole("button", { name: "Copy code" }).first().click();
-    await expect(page.locator(".copy-btn").first()).toContainText("Copied");
+    await expect(page.locator(".copy-btn").first()).toHaveAttribute("aria-label", "Copied");
 
     const docsOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -275,13 +275,35 @@ test.describe("Viz Learner smoke suite", () => {
 
         if (theme === "light" && route.startsWith("/topics/")) {
           await expect(
-            page.getByRole("button", { name: "Cycle playback speed" }),
+            page.locator(".dock-speed-btn"),
             `default speed on ${route}`,
-          ).toHaveText("0.5×");
+          ).toHaveAttribute("aria-label", "Cycle playback speed, current 0.5×");
           await expect(
             page.locator(".code-card"),
             `code card on ${route}`,
           ).toBeVisible();
+          const minHeightsBad = await page.evaluate(() => {
+            const selectors = [
+              ".dock-btn",
+              ".dock-speed-btn",
+              ".copy-btn",
+              ".stage-expand-btn",
+              ".pill",
+              ".chip",
+              ".code-lang-btn",
+              ".btn",
+            ];
+            const bad = [];
+            for (const sel of selectors) {
+              for (const el of document.querySelectorAll(sel)) {
+                const r = el.getBoundingClientRect();
+                if (r.width === 0 && r.height === 0) continue;
+                if (r.height < 39.5) bad.push(`${sel}:${r.height.toFixed(1)}`);
+              }
+            }
+            return bad;
+          });
+          expect(minHeightsBad, `button heights >=40px on ${route}`).toEqual([]);
           await page.getByRole("button", { name: "Next step" }).click();
           await expect(
             page.locator(".step-counter"),
@@ -303,8 +325,9 @@ test.describe("Viz Learner smoke suite", () => {
     ];
     for (const route of graphRoutes) {
       await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
-      const tabs = page.locator('.pill-strip [role="tab"]');
+      const tabs = page.locator('.pill-strip button[aria-pressed]');
       const count = await tabs.count();
+      expect(count, `expected algorithm buttons on ${route}`).toBeGreaterThan(0);
       for (let i = 0; i < count; i++) {
         await tabs.nth(i).click();
         const clipped = await page.evaluate(() => {
@@ -343,5 +366,65 @@ test.describe("Viz Learner smoke suite", () => {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("r");
     await expect(page.locator(".step-counter")).toContainText("Step 1 /");
+  });
+
+  test("docs term sheet, lifecycle steps, and annex", async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${BASE}/docs/big-picture`, { waitUntil: "networkidle" });
+    await expect(page.locator(".lifecycle-steps")).toBeVisible();
+    await expect(page.locator(".lifecycle-step")).toHaveCount(5);
+
+    const termTrigger = page.getByRole("button", { name: "WebAssembly" }).first();
+    await termTrigger.click();
+    await expect(page.getByRole("dialog", { name: "WebAssembly" })).toBeVisible();
+    await expect(page.locator(".term-sheet-def")).toContainText("sandbox");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "WebAssembly" })).toHaveCount(0);
+    await expect(termTrigger).toBeFocused();
+
+    // Re-open and close via icon-only Close button
+    await termTrigger.click();
+    await expect(page.getByRole("dialog", { name: "WebAssembly" })).toBeVisible();
+    await page.getByRole("button", { name: "Close concept" }).click();
+    await expect(page.getByRole("dialog", { name: "WebAssembly" })).toHaveCount(0);
+
+    // Chapter tag links navigate to filtered /docs?q=
+    const firstTag = page.locator(".cs-tag-link").first();
+    await expect(firstTag).toBeVisible();
+    await firstTag.click();
+    await expect(page).toHaveURL(/\/viz-learner\/docs\?q=/);
+    await expect.poll(() => page.locator(".toc-card").count()).toBeGreaterThan(0);
+
+    await page.goto(`${BASE}/docs/annex`, { waitUntil: "networkidle" });
+    await expect(
+      page.getByRole("heading", { name: "Concept Index", exact: true }),
+    ).toBeVisible();
+    await page.getByLabel("Search concept index").fill("ownership");
+    await expect(page.locator("#term-ownership")).toBeVisible();
+    await expect(page.locator("#term-ownership")).toContainText("owns a value");
+    await page.getByRole("button", { name: "Clear search" }).click();
+
+    // Verify all icon-only controls on Annex/Docs meet >=40px height
+    const docsHeightsBad = await page.evaluate(() => {
+      const bad = [];
+      for (const el of document.querySelectorAll(
+        ".docs-search-clear, .term-sheet-close, .editor-icon-btn, .copy-btn, .editor-expand-bar",
+      )) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        if (r.height < 39.5) bad.push(`${el.className}:${r.height.toFixed(1)}`);
+      }
+      return bad;
+    });
+    expect(docsHeightsBad, "docs control heights >=40px").toEqual([]);
+
+    const annexOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+    expect(annexOverflow).toBe(true);
+    expect(pageErrors).toEqual([]);
   });
 });

@@ -18,7 +18,7 @@ pub fn HomePage() -> impl IntoView {
     view! {
         <div class="home-page container">
             <section class="catalog-section" aria-label="Topics">
-                <div class="pill-strip" role="tablist" aria-label="Category">
+                <div class="pill-strip" role="group" aria-label="Category">
                     {TopicCategory::FILTERS
                         .iter()
                         .copied()
@@ -27,8 +27,7 @@ pub fn HomePage() -> impl IntoView {
                             view! {
                                 <button
                                     type="button"
-                                    role="tab"
-                                    aria-selected=move || if is_active() { "true" } else { "false" }
+                                    aria-pressed=move || if is_active() { "true" } else { "false" }
                                     class=move || if is_active() { "pill pill-active" } else { "pill" }
                                     on:click=move |_| selected_category.set(cat)
                                 >

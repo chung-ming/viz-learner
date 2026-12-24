@@ -35,6 +35,23 @@ pub const CHAPTERS: &[DocChapter] = &[
         ],
         sections: &[
             DocSection {
+                id: "beginner-css-pwa-vocabulary",
+                heading: "Start here: tokens name decisions; caches remember files",
+                paragraphs: &[
+                    "CSS is the language that styles HTML. A selector chooses elements, and the cascade resolves competing rules by specificity and order. A custom property is a named CSS variable such as `--accent`; `var(--accent)` reads it. A design token is a named decision such as 'accent color' or 'card radius,' so components use meaning rather than copying hex values everywhere.",
+                    "The root element is `<html>`. Setting `data-theme=\"dark\"` on it switches custom property values for the whole subtree. Light and dark are therefore data-driven themes selected by one attribute, not two sets of component styles. `color-scheme` also tells the browser to match native scrollbars and controls to the chosen scheme.",
+                    "CSS Grid lays items into rows and columns. `1fr` means one flexible share of leftover space. `minmax(0, 1fr)` says the track may shrink to 0 before taking its share. That matters because grid items have an automatic minimum size based on their content; wide code can otherwise force the page wider than a phone viewport. `min-width: 0` permits shrinking, and an inner scroller handles the excess.",
+                    "A content hash is a short digest of file bytes embedded in the filename, such as `app-7dfc6ff1.wasm`. If content changes, the filename changes. That makes the file immutable in practice: it will never be edited under the same name, so it can be cached aggressively. A cache is storage for previously fetched responses. Cache-first means use the cache and only fetch on a miss; network-first means try the network and fall back to cache.",
+                    "A service worker is a browser-managed script that can intercept fetch requests and work after the page closes. A manifest is a JSON description that lets browsers treat the site as an installable app. Registration means telling the browser where the service worker script lives; a relative path can resolve against the current deep URL, so registration must be anchored to the deployment root.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::CsConcept,
+                    title: "CS Concept: naming by content makes caching safe",
+                    body: "A mutable name such as `app.js` creates a stale-cache problem. A content-addressed name binds the URL to exact bytes, so a cached copy is either correct for that name or absent. This is the same identity idea as a checksum, made visible in a filename.",
+                }),
+                snippets: &[],
+            },
+            DocSection {
                 id: "ayu-tokens-grid",
                 heading: "1. Ayu Light/Dark Tokens & Zero-Overflow Grid",
                 paragraphs: &[
@@ -88,6 +105,23 @@ pub const CHAPTERS: &[DocChapter] = &[
                     ],
                 }],
             },
+            DocSection {
+                id: "beginner-pwa-checkpoint",
+                heading: "Beginner checkpoint: follow one request online and offline",
+                paragraphs: &[
+                    "Online navigation uses network-first for HTML. The browser asks the server for the current shell, so a new deployment appears promptly. If that fetch fails, the service worker returns cached `index.html`; the already-downloaded WASM then boots locally. Asset requests use cache-first because hashed filenames make stale responses impossible for that exact URL.",
+                    "The `activate` event is when a new service worker version takes control. Deleting caches whose names do not match the current `CACHE_NAME` prevents old releases from occupying storage forever. Storage eviction means removing stored entries; versioned names make the cleanup rule unambiguous.",
+                    "Worked overflow trace: a docs article contains a very long `<pre>` code block. With a naive one-column grid, the article's minimum width includes the unbroken code width, so a 390-pixel viewport scrolls sideways at the page level. With `minmax(0, 1fr)`, `min-width: 0`, and `overflow-x: auto` on the editor itself, the page stays 390 pixels wide and only the code box scrolls.",
+                    "Subpath registration follows the same principle as router links: derive the deployed root once from a known asset URL, then register `sw.js`, the manifest, and icons relative to that root. A deep route such as `/viz-learner/docs/primitives` must not turn `./sw.js` into `/viz-learner/docs/sw.js`.",
+                    "Self-check: why is cache-first unsafe for unhashed HTML? The same URL can contain new bytes after deployment, while the browser may keep serving the old cached response. Hash assets solve that for CSS, JS, and WASM; network-first solves it for the HTML shell that points to them.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::DesignChoice,
+                    title: "Put variability in names, stability in caches",
+                    body: "A release changes bytes, so it changes hashed filenames and the service-worker cache version. Everything else can be reused confidently. Offline behavior is the result of that naming discipline, not a special offline mode in the app code.",
+                }),
+                snippets: &[],
+            },
         ],
     },
     DocChapter {
@@ -118,6 +152,23 @@ pub const CHAPTERS: &[DocChapter] = &[
             },
         ],
         sections: &[
+            DocSection {
+                id: "beginner-guardrails-vocabulary",
+                heading: "Start here: a guardrail is a rule the machine can enforce",
+                paragraphs: &[
+                    "A shell script is a text file of terminal commands. Its exit code is the number a process returns when it finishes: 0 conventionally means success and nonzero means failure. `set -euo pipefail` makes a script stop on errors, undefined variables, and failed commands inside pipelines. A pipeline is commands connected with `|` so one command's output feeds the next.",
+                    "`grep` searches text for a pattern and exits nonzero when nothing matches. Architecture checks use that simple tool repeatedly: if a forbidden pattern appears, the script records a violation, prints it, and eventually exits nonzero. A Git hook is a script Git runs at events such as commit or push. CI means continuous integration: an automated system rebuilds and tests every proposed change.",
+                    "Static checking inspects code without running the full app; examples are formatting, lints, and architecture greps. Dynamic checking runs behavior: unit tests call functions, integration tests combine modules, and end-to-end (E2E) tests drive a real browser. Playwright is a browser-automation library that can click, type, resize the viewport, and assert visible outcomes.",
+                    "A viewport is the visible browser window size. A 390 by 844 viewport approximates a narrow phone layout. The tiny static server in E2E mimics production hosting under `/viz-learner/`, including the SPA fallback where unknown deep routes return `404.html`. That fidelity matters because subpath and deep-link bugs only appear under realistic serving rules.",
+                    "A scaffolder generates starting files from a template. Here `new-topic` creates the core simulation and app view structure so a new topic begins with tests and player wiring instead of blank files. A bundle budget is a maximum allowed output size; failing it prevents dependencies from silently bloating the download.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::CsConcept,
+                    title: "CS Concept: defense in depth",
+                    body: "Compiler types catch category errors. Lints catch risky APIs. Property tests explore states. E2E catches browser, URL, and layout failures. No single layer is trusted with every kind of bug.",
+                }),
+                snippets: &[],
+            },
             DocSection {
                 id: "arch-check-rules",
                 heading: "1. The Eight Rules in `scripts/arch_check.sh`",
@@ -150,6 +201,23 @@ pub const CHAPTERS: &[DocChapter] = &[
                 callout: None,
                 snippets: &[],
             },
+            DocSection {
+                id: "beginner-guardrails-checkpoint",
+                heading: "Beginner checkpoint: read a failed gate from the outside in",
+                paragraphs: &[
+                    "When CI fails, read the first concrete error rather than the final summary. A formatting error names a file; an architecture error names the violated rule; a test failure names the invariant; an E2E failure names the expected visible outcome. Fix the earliest cause, rerun the narrowest check, then rerun the full gate.",
+                    "Worked examples: a hardcoded hex color in `viz-app` violates the token rule because it would not switch with the theme. A direct router anchor outside `routes.rs` violates the subpath rule. A topic file without `proptest!` violates the invariant-testing rule. A `Live` topic without a route violates registry consistency. Each rule protects a failure users would otherwise discover.",
+                    "The inverted trust pyramid puts the least forgettable checks lowest. Rust types enforce enum exhaustiveness at compile time. Clippy and property tests run next. E2E verifies browser-specific behavior that types cannot see. Prose guidelines remain useful, but they are the last line rather than the only line.",
+                    "Bundle size is measured in bytes. Raw size is the file length; gzip size is the length after lossless compression, which the browser decompresses before execution. A budget on both prevents a dependency that compresses deceptively well from hiding its runtime cost.",
+                    "Self-check: why test at a mobile viewport if the layout also works on desktop? Overflow, tap targets, safe areas, and playback-dock height are geometry constraints. A desktop pass cannot prove a 390-pixel page has no horizontal scrollbar.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::DesignChoice,
+                    title: "A good failure teaches the fix",
+                    body: "Guardrail messages should name the rule and the file. Contributors should not need to reverse-engineer intent from a red X. Executable documentation turns architecture from folklore into feedback.",
+                }),
+                snippets: &[],
+            },
         ],
     },
     DocChapter {
@@ -177,6 +245,23 @@ pub const CHAPTERS: &[DocChapter] = &[
             },
         ],
         sections: &[
+            DocSection {
+                id: "beginner-cicd-vocabulary",
+                heading: "Start here: CI proves a change; CD ships the proven bytes",
+                paragraphs: &[
+                    "Git records snapshots of files called commits. A branch is a movable label pointing to a commit chain. `main` is the protected primary branch. A pull request is a proposal to merge one branch into another after review and automated checks. Continuous integration, or CI, builds and tests proposed changes on a fresh machine. Continuous delivery/deployment, or CD, publishes approved results; here pushes to `main` trigger GitHub Pages deployment.",
+                    "A GitHub Action is a reusable automation step. Pinning a version such as `actions/checkout@v6` selects a known release; referencing a full commit SHA selects an exact immutable revision. A cache stores downloaded toolchains or dependencies between runs to save time. A toolchain is the compiler and standard library version used for the build.",
+                    "An artifact is a file produced by a job and stored for later jobs. Immutable means it cannot be edited after production. The deployment job receives the exact `dist/` artifact that passed tests, so the tested bytes are the shipped bytes. An atomic deployment switches the served collection as one unit rather than exposing a half-updated site.",
+                    "Content Security Policy, or CSP, is an HTTP-delivered policy restricting where scripts, styles, and other resources may load from. A referrer policy controls how much of the previous URL is sent to linked sites; `no-referrer` sends none. The `.nojekyll` marker stops GitHub Pages' Jekyll processing from ignoring underscore-prefixed files.",
+                    "Dependency automation opens proposed update pull requests. Cargo dependencies are Rust packages recorded in `Cargo.toml` and locked in `Cargo.lock`; npm dependencies belong to the E2E Node project; GitHub Actions themselves are dependencies too. A security audit compares the lockfile with an advisory database of known vulnerabilities.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::CsConcept,
+                    title: "CS Concept: reproducible builds are an input contract",
+                    body: "Lockfiles, version pins, checksums, and caches define the machine-readable inputs to a build. Reproducibility means the same inputs produce the same tested artifact, not merely that the build usually works on one laptop.",
+                }),
+                snippets: &[],
+            },
             DocSection {
                 id: "pipeline-stages",
                 heading: "1. CI & Deploy Pipeline Stages",
@@ -218,6 +303,23 @@ pub const CHAPTERS: &[DocChapter] = &[
                     "A repository ruleset (`protect-main`) enforces `deletion` and `non_fast_forward` rules on `main`, protecting commit history from accidental force-pushes or branch deletion.",
                 ],
                 callout: None,
+                snippets: &[],
+            },
+            DocSection {
+                id: "beginner-cicd-checkpoint",
+                heading: "Beginner checkpoint: from pull request to live page",
+                paragraphs: &[
+                    "Worked trace: a contributor pushes a branch and opens a pull request. `ci.yml` checks out that exact commit, installs the pinned Rust toolchain, verifies the Trunk download checksum, formats, tests, lints native and WASM targets, runs architecture checks, audits dependencies, builds the production bundle, checks its size, and runs Playwright. Only a green pipeline is a merge candidate.",
+                    "After merge, a push to `main` triggers `deploy.yml`. It repeats the verification gates rather than trusting the earlier run, builds `dist/`, uploads it as a Pages artifact, and deploys that artifact. Repetition is deliberate: the deployed commit gets its own evidence, and the artifact boundary prevents a later job from rebuilding different bytes.",
+                    "A fast-forward update moves a branch pointer forward through commits already in its history. A non-fast-forward or force push rewrites history so other clones may diverge. The ruleset forbids that on `main`; deletion is also forbidden. Protected history makes rollback and blame—identifying which commit introduced a change—reliable.",
+                    "Dependabot PRs are not auto-trusted merely because versions are newer. Each update receives the same CI gates, and lockfile changes make the proposed dependency set reviewable. A security audit is a floor, not a proof of safety: it finds known advisories, while tests and reviews address project-specific behavior.",
+                    "Self-check: why verify a downloaded Trunk binary with SHA-256? A checksum is a fingerprint of exact bytes. If the download is corrupt or substituted, the fingerprint will not match the expected value, and the pipeline fails before executing untrusted tooling.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::DesignChoice,
+                    title: "Ship the artifact you tested",
+                    body: "Rebuilding after testing introduces a second, untested output. Packaging the verified directory avoids that gap. Automation should preserve evidence across the boundary from CI to deployment.",
+                }),
                 snippets: &[],
             },
         ],

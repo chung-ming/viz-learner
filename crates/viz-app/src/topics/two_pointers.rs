@@ -82,7 +82,7 @@ pub fn TwoPointersPage() -> impl IntoView {
                 <h1 class="studio-title">{move || algorithm.get().name()}</h1>
                 <p class="studio-insight">{move || algorithm.get().insight()}</p>
 
-                <div class="pill-strip" role="tablist" aria-label="Two pointer algorithm">
+                <div class="pill-strip" role="group" aria-label="Two pointer algorithm">
                     {TwoPointerAlgorithm::ALL
                         .iter()
                         .copied()
@@ -91,8 +91,7 @@ pub fn TwoPointersPage() -> impl IntoView {
                             view! {
                                 <button
                                     type="button"
-                                    role="tab"
-                                    aria-selected=move || if active() { "true" } else { "false" }
+                                    aria-pressed=move || if active() { "true" } else { "false" }
                                     class=move || if active() { "pill pill-active" } else { "pill" }
                                     on:click=move |_| {
                                         algorithm.set(algo);

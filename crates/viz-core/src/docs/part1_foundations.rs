@@ -29,7 +29,7 @@ pub const CHAPTERS: &[DocChapter] = &[
             },
             RustConcept {
                 term: "wasm32-unknown-unknown",
-                meaning: "LLVM target triple compiling Rust into a portable WebAssembly binary with no OS assumptions.",
+                meaning: "A compiler target name: 32-bit WebAssembly with no assumed operating system, so the same binary can run in any standards-compliant browser sandbox.",
             },
             RustConcept {
                 term: "LTO",
@@ -38,16 +38,34 @@ pub const CHAPTERS: &[DocChapter] = &[
         ],
         sections: &[
             DocSection {
+                id: "beginner-start-here",
+                heading: "Start here: the smallest picture of the whole system",
+                paragraphs: &[
+                    "A program begins as source code: human-readable text files in a folder. Humans do not execute that text directly. A compiler translates it into a binary, which is a file of machine instructions. In this project the important binary is WebAssembly, usually shortened to WASM: a portable instruction format that a browser can run inside a security sandbox. The browser can display HTML, run JavaScript, and instantiate WASM, but WASM does not get unrestricted access to the computer.",
+                    "A crate is one Rust package that is compiled together. A library crate exposes reusable code through functions and types; a binary crate has a `main` function where execution starts. A workspace is a folder containing several crates that share settings and a lockfile. The lockfile records the exact version of every dependency, meaning every outside package the code imports, so another machine rebuilds the same choices instead of silently picking newer versions.",
+                    "A target is the kind of computer or runtime a compiler is aiming at. `wasm32-unknown-unknown` means a 32-bit WebAssembly target with no assumption about a desktop operating system. A lint is an automated style or safety rule checked by the compiler. A panic is Rust's emergency stop for a bug such as invalid indexing; this project bans casual panic shortcuts because one panic can freeze the whole page.",
+                    "Worked boot trace: the host sends static files, meaning files that do not need a fresh server calculation for each request. The HTML shell arrives first, its inline script chooses the saved or system theme, CSS loads, and then a small JavaScript loader starts the WASM program. Finally Rust mounts a component tree into the browser's Document Object Model, or DOM. The DOM is the browser's live tree of elements such as headings, buttons, and SVG shapes. A component is a reusable function that describes part of that tree.",
+                    "Common beginner trap: static does not mean motionless. Once the WASM program has started, it can listen for clicks, redraw SVG shapes, remember the theme, and change the URL without asking a server. Another trap is confusing compile time with runtime. Compile time is when the compiler checks and translates code; runtime is when the finished program executes.",
+                    "Pause and predict: if a sorting page is opened offline after a service worker has cached the files, which parts can still work? The already-downloaded WASM, CSS, and HTML can run locally, so the simulation can work; only a feature that truly needs the network would fail. That distinction—local program versus remote service—explains the whole two-crate split in the next section.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::CsConcept,
+                    title: "Compiler, interpreter, and sandbox",
+                    body: "An interpreter reads instructions as it goes. Ahead-of-time compilation translates them before delivery. WebAssembly sits between those ideas for web delivery: it is a compact, typed instruction format that browsers validate and then execute efficiently inside a sandbox.",
+                }),
+                snippets: &[],
+            },
+            DocSection {
                 id: "lifecycle",
                 heading: "1. End-to-End Execution Lifecycle",
                 paragraphs: &[
-                    "When a user opens Viz Learner, there is no backend server executing Rust per request. The host serves four static files produced by Trunk: index.html, a hashed CSS stylesheet, a small JS loader shim, and the compiled WebAssembly (.wasm) binary.",
-                    "Step 1: index.html runs a tiny inline script that sets data-theme=\"light\" or \"dark\" before the first paint so there is no flash of the wrong color theme. Step 2: the browser downloads and instantiates the .wasm module. Step 3: Rust's main() runs console_error_panic_hook::set_once() and mounts the Leptos <App/> component into <body>. Step 4: <App/> initializes ThemeController, ProgressTracker, Router, and ErrorBoundary. Step 5: every interactive visualization delegates simulation math to pure Rust in viz-core and updates only the specific SVG attributes subscribed to reactive signals.",
+                    "When a user opens Viz Learner, there is no backend server executing Rust per request. The host serves static files: the HTML shell and its core load path—CSS, a small JavaScript loader, and the compiled WebAssembly (.wasm) binary—plus install assets such as the icon, manifest, and service worker.",
+                    "Step 1: an inline script in `index.html` chooses the saved theme or the system `prefers-color-scheme` value, then sets `data-theme` and the browser-chrome color before `<App/>` mounts. Step 2: the browser fetches the CSS and JavaScript loader; the loader downloads and instantiates the `.wasm` module and calls Rust `main()`. Step 3: in debug builds `main()` first installs `console_error_panic_hook::set_once()` for readable console panics, then mounts the Leptos `<App/>` component into `<body>`. Step 4: `<App/>` provides theme and code-language context, renders the navbar, and places `<Routes>` inside `<ErrorBoundary>` under `<Router base=BASE_PATH>`. Step 5: the selected route mounts one topic or docs page; pure simulations in `viz-core` produce timelines, and subscribed DOM, HTML, or SVG nodes update from reactive signals.",
                 ],
                 callout: Some(DocCallout {
                     kind: CalloutKind::CsConcept,
                     title: "CS Concept: Ahead-of-Time Compilation to a Portable ISA",
-                    body: "WebAssembly is a typed, stack-based binary instruction set architecture (ISA) running inside the browser sandbox. Unlike interpreted code, Rust compiles through LLVM before deployment, shipping pre-optimized instructions with deterministic linear memory.",
+                    body: "WebAssembly is a typed, stack-based binary instruction set architecture (ISA) running inside the browser sandbox. Rust is compiled to WASM ahead of time, and the browser may further compile that WASM to native code when the page loads. The sandbox gives the program an isolated linear memory and only the browser APIs it is explicitly handed.",
                 }),
                 snippets: &[],
             },
@@ -113,6 +131,23 @@ pub const CHAPTERS: &[DocChapter] = &[
                     ],
                 }],
             },
+            DocSection {
+                id: "beginner-build-tradeoffs",
+                heading: "Beginner checkpoint: build settings are deliberate trade-offs",
+                paragraphs: &[
+                    "Optimization is the compiler rewriting code to use less time, less memory, or fewer bytes. There is no single best setting: a server may prefer speed, while a web page benefits from a smaller download. The `z` optimization level chooses smaller output, accepting work that may be slightly slower. Link-time optimization, or LTO, lets the compiler inspect all crates together at link time, when separately compiled pieces are joined into one binary.",
+                    "A codegen unit is one chunk of code generation. More units can let the compiler work in parallel; fewer units can expose more opportunities to remove dead code, meaning code that can never be reached. Panic handling has a similar cost. Unwinding means running cleanup while an error travels back to a handler; aborting means stopping immediately. The project uses abort because a frozen browser module is already a visible failure, and skipping unwind tables saves bytes.",
+                    "Resolver version 2 is a dependency-selection rule. Dependencies can enable optional features in other packages; the resolver decides which versions and features are unified. A subpath is a path below a domain root, such as `/viz-learner/` below the web root. Local development can use `/`, but GitHub Pages serves this repository below `/viz-learner/`, so asset URLs and router links must agree on that prefix.",
+                    "Worked example: locally, a link to `/topics/sorting` is correct because the app lives at the root. In production the same text would point outside the repository folder and return a 404 error, meaning the requested file was not found there. The fix is not to sprinkle the prefix everywhere; one base-path setting is used by both the bundler and the router.",
+                    "Self-check: why not keep every build setting simple and rely on runtime checks? Because some mistakes—such as a broken production subpath or an accidental heavy dependency—are cheapest to catch before users download anything. Build settings turn those mistakes into failed commands instead of silent page defects.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::DesignChoice,
+                    title: "Make the expensive failure happen early",
+                    body: "A compiler or script failing during development costs seconds. The same defect discovered by a visitor costs trust. Static checks move failures left, toward the person who can fix them immediately.",
+                }),
+                snippets: &[],
+            },
         ],
     },
     DocChapter {
@@ -142,7 +177,7 @@ pub const CHAPTERS: &[DocChapter] = &[
             },
             RustConcept {
                 term: "const fn",
-                meaning: "A function Rust can evaluate at compile time inside constants, as well as normally at runtime.",
+                meaning: "A function the compiler may run while building the program when its inputs are compile-time constants; the same function can also run normally at runtime.",
             },
             RustConcept {
                 term: "Option<T>",
@@ -150,6 +185,24 @@ pub const CHAPTERS: &[DocChapter] = &[
             },
         ],
         sections: &[
+            DocSection {
+                id: "beginner-values-types-ownership",
+                heading: "Start here: every value has a type, owner, and lifetime",
+                paragraphs: &[
+                    "A variable is a name bound to a value. A type is the rule describing what values are allowed and what operations make sense: `true` is a boolean, `7` is an integer, and `\"sorting\"` is text. Rust checks types before the program runs. If a function expects a `TopicCategory`, passing the word `\"category\"` is rejected because a string is not one of the enum variants.",
+                    "Ownership answers who is responsible for a value's memory. When a variable goes out of scope—at the end of its block—it is dropped, meaning its resources are released. Moving transfers ownership to a new variable; after a move the old name cannot be used. Borrowing lets another function inspect or temporarily change a value without taking ownership. `&T` is an immutable borrow, meaning shared reading; `&mut T` is a mutable borrow, meaning one temporary writer.",
+                    "Small fixed-size values such as integers and simple enums can be `Copy`, which performs a cheap bit-for-bit copy. `Clone` is explicit allocation or copying requested with `.clone()`. Text stored in a `String` owns a growable heap buffer; a `&str` is only a view (a pointer plus length) into existing text. The stack is the fast memory for call frames and short-lived values; the heap is memory requested dynamically for data whose size is not known when the function starts.",
+                    "A function belongs to everyone as a free function, or to a type inside an `impl` block as a method. `self` means the receiver value. A trait is a shared contract, similar to a job description: any type implementing it promises certain methods. `#[derive(...)]` asks the compiler to generate implementations of common traits, such as equality or debugging output, instead of writing repetitive code by hand.",
+                    "Worked reading: in `TopicMeta`, `slug` is a text label for URLs, `title` is display text, `category` is a closed choice, `summary` is explanatory text, `status` is either Live or Planned, and `route` is the URL path. A struct groups these fields into one record. An enum lists alternatives. Together they form an algebraic data type: a struct means all fields together, while an enum means one variant or another.",
+                    "Beginner trap: `Copy` does not mean the compiler copied a whole page, and `Clone` does not mean ownership moved. `Copy` is only available for small plain-old-data types. A `String` is not `Copy`; assigning it moves its heap buffer. Also, `&'static str` means the text promise lasts for the whole program, not merely that the Rust keyword `static` appears in a table.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::CsConcept,
+                    title: "Type checking is a proof assistant",
+                    body: "When the compiler accepts a `match`, it has checked that every enum variant is handled. When it rejects a use-after-move, it has proved ownership was transferred. These are compile-time guarantees, not runtime hopes.",
+                }),
+                snippets: &[],
+            },
             DocSection {
                 id: "enums-derives",
                 heading: "1. Enums, Derives, and Exhaustive Match",
@@ -248,6 +301,23 @@ pub const CHAPTERS: &[DocChapter] = &[
                         },
                     ],
                 }],
+            },
+            DocSection {
+                id: "beginner-lookup-and-testing",
+                heading: "Beginner checkpoint: missing data is a normal outcome",
+                paragraphs: &[
+                    "`Option<T>` has exactly two possibilities: `Some(value)` when a result exists and `None` when it does not. `Result<T, E>` is similar but carries an error value `E` when an operation fails. These types force the caller to decide what missing or invalid means instead of discovering a hidden null later.",
+                    "An iterator is a lazy sequence machine: it produces values one at a time only when asked. `.iter()` borrows each element, `.find(...)` stops at the first match, and `.flat_map(...)` first maps each part to a sub-sequence and then walks through the flattened result. Laziness matters because a search can stop early instead of building a temporary list of every chapter.",
+                    "Worked lookup: searching for slug `sorting-ui` checks Foundations, then Core, then App. When the match is found, `.find` stops and returns a borrowed reference to that chapter. Searching for `sortng` reaches the end and returns `None`; the page can then show a not-found view rather than crashing.",
+                    "A unit test is a small program that checks one behavior and fails loudly when reality differs. Conditional compilation with `#[cfg(test)]` includes test code only for `cargo test`, not for the shipped WASM. That does not make tests free in development time, but it makes them free in download size.",
+                    "Self-check: if a function returns `Option<&DocChapter>`, who owns the chapter? Nobody new does; the reference still points into the static table. The caller may read it while that table lives, which for `'static` data is the entire program. This is why the signature can safely return a borrowed chapter without copying the whole record.",
+                ],
+                callout: Some(DocCallout {
+                    kind: CalloutKind::DesignChoice,
+                    title: "Absence should be visible in the type",
+                    body: "Programmers forget to check nulls. They cannot forget `Option` as easily because using it requires a `match`, `?`, `map`, or another explicit decision. The type turns an easy mistake into a compile-time question.",
+                }),
+                snippets: &[],
             },
         ],
     },

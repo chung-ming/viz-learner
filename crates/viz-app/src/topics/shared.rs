@@ -1,4 +1,5 @@
-use crate::components::icons::{IconCheck, IconCopy};
+use crate::components::copy_button::CopyButton;
+use crate::components::icons::IconChevronDown;
 use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
 use viz_core::code_examples::{CodeBundle, CodeLanguage};
@@ -30,7 +31,10 @@ pub fn PseudocodeCard(
 ) -> impl IntoView {
     view! {
         <details class="pseudocode-card" open=true>
-            <summary class="pseudocode-summary">"Pseudocode"</summary>
+            <summary class="pseudocode-summary">
+                <span>"Pseudocode"</span>
+                <span class="disclosure-chevron"><IconChevronDown /></span>
+            </summary>
             <ol class="pseudocode-list">
                 {move || {
                     let active = active_line.get();
@@ -68,29 +72,25 @@ pub fn CodeCard(bundle: Signal<CodeBundle>, active_line: Signal<Option<usize>>) 
         copied.set(false);
     });
 
-    let on_copy = move |_| {
+    let get_copy_text = Callback::new(move |()| {
         let lang = selected_lang.get_untracked();
-        let text = bundle
+        bundle
             .get_untracked()
             .lines(lang)
             .iter()
             .map(|l| l.text)
             .collect::<Vec<_>>()
-            .join("\n");
-        if let Some(window) = web_sys::window()
-            && window.is_secure_context()
-        {
-            let clipboard = window.navigator().clipboard();
-            let _ = clipboard.write_text(&text);
-            copied.set(true);
-        }
-    };
+            .join("\n")
+    });
 
     view! {
         <details class="pseudocode-card code-card" open=true>
-            <summary class="pseudocode-summary">"Code"</summary>
+            <summary class="pseudocode-summary">
+                <span>"Code"</span>
+                <span class="disclosure-chevron"><IconChevronDown /></span>
+            </summary>
             <div class="code-toolbar">
-                <div class="code-lang-tabs" role="tablist" aria-label="Code language">
+                <div class="code-lang-tabs" role="group" aria-label="Code language">
                     {CodeLanguage::ALL
                         .iter()
                         .copied()
@@ -99,8 +99,7 @@ pub fn CodeCard(bundle: Signal<CodeBundle>, active_line: Signal<Option<usize>>) 
                             view! {
                                 <button
                                     type="button"
-                                    role="tab"
-                                    aria-selected=move || if is_active() { "true" } else { "false" }
+                                    aria-pressed=move || if is_active() { "true" } else { "false" }
                                     class=move || {
                                         if is_active() {
                                             "code-lang-btn code-lang-btn-active"
@@ -116,26 +115,7 @@ pub fn CodeCard(bundle: Signal<CodeBundle>, active_line: Signal<Option<usize>>) 
                         })
                         .collect_view()}
                 </div>
-                <button
-                    type="button"
-                    class=move || if copied.get() { "copy-btn copy-btn-done" } else { "copy-btn" }
-                    aria-label="Copy code"
-                    on:click=on_copy
-                >
-                    {move || {
-                        if copied.get() {
-                            view! {
-                                <IconCheck />
-                                <span>"Copied"</span>
-                            }.into_any()
-                        } else {
-                            view! {
-                                <IconCopy />
-                                <span>"Copy"</span>
-                            }.into_any()
-                        }
-                    }}
-                </button>
+                <CopyButton get_text=get_copy_text copied=copied />
             </div>
             <div class="code-anim-scroll" tabindex="0" role="region" aria-label="Algorithm code">
                 <ol class="pseudocode-list code-anim-list">

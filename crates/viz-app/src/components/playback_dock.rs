@@ -1,3 +1,4 @@
+use crate::components::icons::{IconGauge, IconPause, IconPlay};
 use crate::engine::player::PlayerController;
 use leptos::prelude::*;
 
@@ -40,7 +41,7 @@ pub fn PlaybackDock(player: PlayerController) -> impl IntoView {
                         aria-keyshortcuts="r"
                         on:click=move |_| player.reset()
                     >
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                             <path d="M3 3v5h5" />
                         </svg>
@@ -54,7 +55,7 @@ pub fn PlaybackDock(player: PlayerController) -> impl IntoView {
                         disabled=move || player.step_index.get() == 0
                         on:click=move |_| player.step_back()
                     >
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <polygon points="19 20 9 12 19 4 19 20" />
                             <line x1="5" x2="5" y1="19" y2="5" />
                         </svg>
@@ -69,18 +70,9 @@ pub fn PlaybackDock(player: PlayerController) -> impl IntoView {
                     >
                         {move || {
                             if player.is_playing.get() {
-                                view! {
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-                                        <rect x="6" y="4" width="4" height="16" rx="1" />
-                                        <rect x="14" y="4" width="4" height="16" rx="1" />
-                                    </svg>
-                                }.into_any()
+                                view! { <IconPause /> }.into_any()
                             } else {
-                                view! {
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-                                        <polygon points="6 4 20 12 6 20 6 4" />
-                                    </svg>
-                                }.into_any()
+                                view! { <IconPlay /> }.into_any()
                             }
                         }}
                     </button>
@@ -93,7 +85,7 @@ pub fn PlaybackDock(player: PlayerController) -> impl IntoView {
                         disabled={move || player.step_index.get() >= player.max_index()}
                         on:click=move |_| player.step_forward()
                     >
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <polygon points="5 4 15 12 5 20 5 4" />
                             <line x1="19" x2="19" y1="5" y2="19" />
                         </svg>
@@ -102,10 +94,11 @@ pub fn PlaybackDock(player: PlayerController) -> impl IntoView {
                     <button
                         type="button"
                         class="dock-btn dock-speed-btn"
-                        aria-label="Cycle playback speed"
+                        aria-label=move || format!("Cycle playback speed, current {}", player.speed_label())
+                        data-speed=move || player.speed_label()
                         on:click=move |_| player.cycle_speed()
                     >
-                        {move || player.speed_label()}
+                        <IconGauge />
                     </button>
                 </div>
             </div>

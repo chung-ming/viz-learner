@@ -1,3 +1,4 @@
+use crate::components::icons::IconList;
 use crate::components::navbar::Navbar;
 use crate::components::theme::provide_theme;
 use crate::pages::docs::DocsPage;
@@ -76,7 +77,7 @@ pub fn App() -> impl IntoView {
                             <section class="empty-state container" role="alert">
                                 <h1>"Something went wrong"</h1>
                                 <p class="lead">{summary}</p>
-                                <AppLink href="/" class="btn btn-primary">"Topics"</AppLink>
+                                <AppLink href="/" class="btn btn-primary"><IconList /> "Topics"</AppLink>
                             </section>
                         }
                     }>
@@ -109,7 +110,7 @@ fn NotFoundPage() -> impl IntoView {
     view! {
         <section class="empty-state container">
             <h1>"Page not found"</h1>
-            <AppLink href="/" class="btn btn-primary">"Topics"</AppLink>
+            <AppLink href="/" class="btn btn-primary"><IconList /> "Topics"</AppLink>
         </section>
     }
 }

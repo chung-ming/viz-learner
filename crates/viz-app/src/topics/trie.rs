@@ -1,4 +1,5 @@
 use crate::components::graph_stage::GraphStage;
+use crate::components::icons::IconCheck;
 use crate::components::playback_dock::PlaybackDock;
 use crate::engine::player::PlayerController;
 use crate::topics::shared::{CodeCard, InfoCard, PseudocodeCard, query_param, replace_topic_query};
@@ -86,7 +87,7 @@ pub fn TriePage() -> impl IntoView {
                 <h1 class="studio-title">{move || algorithm.get().name()}</h1>
                 <p class="studio-insight">{move || algorithm.get().insight()}</p>
 
-                <div class="pill-strip" role="tablist" aria-label="Trie operation">
+                <div class="pill-strip" role="group" aria-label="Trie operation">
                     {TrieAlgorithm::ALL
                         .iter()
                         .copied()
@@ -95,8 +96,7 @@ pub fn TriePage() -> impl IntoView {
                             view! {
                                 <button
                                     type="button"
-                                    role="tab"
-                                    aria-selected=move || if active() { "true" } else { "false" }
+                                    aria-pressed=move || if active() { "true" } else { "false" }
                                     class=move || if active() { "pill pill-active" } else { "pill" }
                                     on:click=move |_| {
                                         let def = default_trie_query(algo).to_string();
@@ -122,7 +122,7 @@ pub fn TriePage() -> impl IntoView {
                         prop:value=move || draft_query.get()
                         on:input=move |ev| draft_query.set(event_target_value(&ev))
                     />
-                    <button type="submit" class="btn">"Apply"</button>
+                    <button type="submit" class="btn"><IconCheck /> "Apply"</button>
                 </form>
 
                 <div class="studio-grid">

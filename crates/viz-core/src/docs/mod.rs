@@ -1,3 +1,4 @@
+pub mod glossary;
 pub mod highlight;
 pub mod inline;
 mod part1_foundations;
@@ -6,6 +7,8 @@ mod part3_app;
 mod part4_engineering;
 
 use highlight::CodeLang;
+
+pub use glossary::{TERMS, find_term, find_term_by_label};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StudyPart {
@@ -40,16 +43,16 @@ impl StudyPart {
     pub const fn summary(self) -> &'static str {
         match self {
             Self::Foundations => {
-                "How the repository is organized, how Rust compiles to WebAssembly, and core Rust syntax for data modeling."
+                "Start with the physical journey from source files to a browser program, then learn the Rust value types used to describe every topic, chapter, and state."
             }
             Self::Core => {
-                "Generics, traits, lifetimes, geometry math, syntax highlighting, sorting algorithms, and property-based verification."
+                "Learn the reusable simulation engine first: snapshots, animation math, geometry, text scanning, sorting, windows, graphs, DP, and property tests that assert rules on thousands of generated cases."
             }
             Self::App => {
-                "Routing, error boundaries, fine-grained reactive signals, browser FFI, interior mutability, and interactive SVG stages."
+                "See how the browser turns those pure simulations into pages: routing, reactive signals that update only dependent elements, keyboard playback, themes, and safe calls into browser APIs."
             }
             Self::Engineering => {
-                "Ayu theme tokens, responsive CSS grid, cache-first Service Worker, architectural lints, Playwright E2E, and CI/CD."
+                "Finish with the safety net around the app: theme tokens and responsive layout, offline caching, executable architecture rules, browser tests, and the pipeline that ships only verified builds."
             }
         }
     }
@@ -440,6 +443,57 @@ mod tests {
         assert!(!chapter_live_links("linked-lists-lru").is_empty());
         assert!(!chapter_live_links("trie-prefix-tree").is_empty());
         assert!(!chapter_live_links("prefix-sums-subarrays").is_empty());
+    }
+
+    #[test]
+    fn glossary_terms_are_unique_and_anchored() {
+        assert!(!TERMS.is_empty());
+        let mut ids = HashSet::new();
+        let mut labels = HashSet::new();
+        let mut alias_labels = HashSet::new();
+        for term in TERMS {
+            assert!(ids.insert(term.id), "duplicate glossary id {}", term.id);
+            assert!(
+                labels.insert(term.term.to_lowercase()),
+                "duplicate glossary label {}",
+                term.term
+            );
+            assert!(!term.definition.trim().is_empty());
+            assert!(
+                find_chapter(term.chapter_slug).is_some(),
+                "glossary {} has unknown chapter {}",
+                term.id,
+                term.chapter_slug
+            );
+            if let Some(chapter) = find_chapter(term.chapter_slug) {
+                assert!(
+                    chapter
+                        .sections
+                        .iter()
+                        .any(|section| section.id == term.section_id),
+                    "glossary {} points at missing section {}",
+                    term.id,
+                    term.section_id
+                );
+            }
+            for prerequisite in term.prerequisites {
+                assert!(
+                    find_term(prerequisite).is_some(),
+                    "glossary {} has unknown prerequisite {}",
+                    term.id,
+                    prerequisite
+                );
+            }
+            for alias in term.aliases {
+                assert_ne!(*alias, term.term);
+                assert!(
+                    alias_labels.insert(alias.to_lowercase()),
+                    "duplicate glossary alias {alias}"
+                );
+            }
+        }
+        assert!(find_term_by_label("WASM").is_some());
+        assert!(find_term_by_label("RwSignal").is_some());
     }
 
     #[test]

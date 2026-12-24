@@ -1,4 +1,6 @@
-use crate::components::icons::{IconVolumeOff, IconVolumeOn};
+use crate::components::icons::{
+    IconCheck, IconFlag, IconShuffle, IconVolumeOff, IconVolumeOn, IconX,
+};
 use crate::components::playback_dock::PlaybackDock;
 use crate::engine::audio::play_sort_tone;
 use crate::engine::player::PlayerController;
@@ -549,7 +551,7 @@ pub fn SortingStudioPage() -> impl IntoView {
                     }}
                 </p>
 
-                <div class="pill-strip" role="tablist" aria-label="Algorithm">
+                <div class="pill-strip" role="group" aria-label="Algorithm">
                     {SortAlgorithm::ALL
                         .iter()
                         .copied()
@@ -558,8 +560,7 @@ pub fn SortingStudioPage() -> impl IntoView {
                             view! {
                                 <button
                                     type="button"
-                                    role="tab"
-                                    aria-selected=move || if active() { "true" } else { "false" }
+                                    aria-pressed=move || if active() { "true" } else { "false" }
                                     class=move || if active() { "pill pill-active" } else { "pill" }
                                     on:click=move |_| {
                                         algorithm.set(algo);
@@ -575,7 +576,7 @@ pub fn SortingStudioPage() -> impl IntoView {
 
                 {move || {
                     race_mode.get().then(|| view! {
-                        <div class="race-strip" role="tablist" aria-label="Second algorithm">
+                        <div class="race-strip" role="group" aria-label="Second algorithm">
                             <span class="race-vs-label">"vs."</span>
                             {SortAlgorithm::ALL
                                 .iter()
@@ -585,8 +586,7 @@ pub fn SortingStudioPage() -> impl IntoView {
                                     view! {
                                         <button
                                             type="button"
-                                            role="tab"
-                                            aria-selected=move || if active() { "true" } else { "false" }
+                                            aria-pressed=move || if active() { "true" } else { "false" }
                                             class=move || if active() { "pill pill-active" } else { "pill" }
                                             on:click=move |_| {
                                                 race_algorithm.set(algo);
@@ -613,6 +613,7 @@ pub fn SortingStudioPage() -> impl IntoView {
                                     <button
                                         type="button"
                                         class=move || if active() { "chip chip-active" } else { "chip" }
+                                        aria-pressed=move || if active() { "true" } else { "false" }
                                         on:click=move |_| {
                                             preset.set(p);
                                             custom_values.set(None);
@@ -635,7 +636,7 @@ pub fn SortingStudioPage() -> impl IntoView {
                                 reset_playback();
                             }
                         >
-                            "Race"
+                            <IconFlag /> "Race"
                         </button>
 
                         <button
@@ -671,7 +672,7 @@ pub fn SortingStudioPage() -> impl IntoView {
                         </label>
 
                         <button type="button" class="btn" on:click=on_shuffle>
-                            "Shuffle"
+                            <IconShuffle /> "Shuffle"
                         </button>
                     </div>
                 </div>
@@ -688,7 +689,7 @@ pub fn SortingStudioPage() -> impl IntoView {
                             custom_error.set(None);
                         }
                     />
-                    <button type="submit" class="btn">"Apply"</button>
+                    <button type="submit" class="btn"><IconCheck /> "Apply"</button>
                     {move || {
                         custom_values.get().is_some().then(|| view! {
                             <button
@@ -701,7 +702,7 @@ pub fn SortingStudioPage() -> impl IntoView {
                                     reset_playback();
                                 }
                             >
-                                "Clear"
+                                <IconX /> "Clear"
                             </button>
                         })
                     }}

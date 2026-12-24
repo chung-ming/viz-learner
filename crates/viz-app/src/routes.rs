@@ -41,15 +41,26 @@ pub fn AppLink(
     #[prop(into)] href: TextProp,
     #[prop(optional)] exact: bool,
     #[prop(optional, into)] class: TextProp,
+    #[prop(optional)] current: bool,
     children: Children,
 ) -> impl IntoView {
     let resolved_href = move || app_href(&href.get());
     let resolved_class = move || class.get().to_string();
 
-    view! {
-        <A href=resolved_href exact=exact attr:class=resolved_class>
-            {children()}
-        </A>
+    if current {
+        view! {
+            <A href=resolved_href exact=exact attr:class=resolved_class attr:aria-current="page">
+                {children()}
+            </A>
+        }
+        .into_any()
+    } else {
+        view! {
+            <A href=resolved_href exact=exact attr:class=resolved_class>
+                {children()}
+            </A>
+        }
+        .into_any()
     }
 }
 

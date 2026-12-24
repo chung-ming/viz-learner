@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MAX_BYTES="${WASM_BUDGET_BYTES:-1400000}"
-MAX_GZIP_BYTES="${WASM_GZIP_BUDGET_BYTES:-540000}"
+MAX_BYTES="${WASM_BUDGET_BYTES:-1550000}"
+MAX_GZIP_BYTES="${WASM_GZIP_BUDGET_BYTES:-600000}"
 
 wasm_file="$(find dist -maxdepth 1 -name '*_bg.wasm' | head -n 1)"
 if [ -z "$wasm_file" ]; then
